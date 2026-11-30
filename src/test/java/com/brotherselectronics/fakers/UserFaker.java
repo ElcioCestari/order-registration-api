@@ -3,7 +3,7 @@ package com.brotherselectronics.fakers;
 import com.brotherselectronics.orderregistration.domains.dtos.UserRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.UserResponseDTO;
 import com.brotherselectronics.orderregistration.domains.entities.BaseEntityImp;
-import com.brotherselectronics.orderregistration.domains.entities.SystemUser;
+import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
 
 import static java.util.UUID.randomUUID;
 

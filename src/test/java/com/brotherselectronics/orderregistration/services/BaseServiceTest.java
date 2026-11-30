@@ -4,6 +4,7 @@ import com.brotherselectronics.orderregistration.catalog.services.ProductService
 import com.brotherselectronics.orderregistration.domains.entities.Order;
 import com.brotherselectronics.orderregistration.domains.entities.OrderItem;
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
+import com.brotherselectronics.orderregistration.identity.services.SystemUserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,10 +17,10 @@ import org.mockito.quality.Strictness;
 import java.math.BigDecimal;
 import java.util.List;
 
-import static com.brotherselectronics.orderregistration.domains.entities.SystemUser.Factory.buildAdmin;
-import static com.brotherselectronics.orderregistration.domains.entities.SystemUser.Factory.customer;
-import static com.brotherselectronics.orderregistration.domains.enums.Role.ADMIN;
-import static com.brotherselectronics.orderregistration.domains.enums.Role.CUSTOMER;
+import static com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser.Factory.buildAdmin;
+import static com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser.Factory.customer;
+import static com.brotherselectronics.orderregistration.identity.domain.entities.Role.ADMIN;
+import static com.brotherselectronics.orderregistration.identity.domain.entities.Role.CUSTOMER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

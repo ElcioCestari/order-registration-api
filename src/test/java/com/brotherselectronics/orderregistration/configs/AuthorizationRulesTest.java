@@ -3,7 +3,7 @@ package com.brotherselectronics.orderregistration.configs;
 import com.brotherselectronics.orderregistration.catalog.services.CategoryService;
 import com.brotherselectronics.orderregistration.services.OrderService;
 import com.brotherselectronics.orderregistration.catalog.services.ProductService;
-import com.brotherselectronics.orderregistration.services.SystemUserService;
+import com.brotherselectronics.orderregistration.identity.services.SystemUserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
