@@ -1,7 +1,7 @@
-package com.brotherselectronics.orderregistration.controllers.docs;
+package com.brotherselectronics.orderregistration.catalog.controllers.docs;
 
 
-import com.brotherselectronics.orderregistration.domains.enums.Category;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;

@@ -1,9 +1,9 @@
-package com.brotherselectronics.orderregistration.controllers;
+package com.brotherselectronics.orderregistration.catalog.controllers;
 
 
-import com.brotherselectronics.orderregistration.controllers.docs.CategoryControllerSwagger;
-import com.brotherselectronics.orderregistration.domains.enums.Category;
-import com.brotherselectronics.orderregistration.services.CategoryService;
+import com.brotherselectronics.orderregistration.catalog.controllers.docs.CategoryControllerSwagger;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;
+import com.brotherselectronics.orderregistration.catalog.services.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

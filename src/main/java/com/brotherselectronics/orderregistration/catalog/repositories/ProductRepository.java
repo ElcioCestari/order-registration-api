@@ -1,7 +1,8 @@
-package com.brotherselectronics.orderregistration.repositories;
+package com.brotherselectronics.orderregistration.catalog.repositories;
 
-import com.brotherselectronics.orderregistration.domains.entities.Product;
-import com.brotherselectronics.orderregistration.domains.projection.PriceProductProjection;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.projection.PriceProductProjection;
+import com.brotherselectronics.orderregistration.repositories.BaseRepository;
 import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 

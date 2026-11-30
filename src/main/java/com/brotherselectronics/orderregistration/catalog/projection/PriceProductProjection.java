@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.domains.projection;
+package com.brotherselectronics.orderregistration.catalog.projection;
 
 import org.springframework.beans.factory.annotation.Value;
 
