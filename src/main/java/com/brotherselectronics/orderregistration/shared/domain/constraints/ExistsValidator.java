@@ -1,7 +1,7 @@
-package com.brotherselectronics.orderregistration.domains.constraints;
+package com.brotherselectronics.orderregistration.shared.domain.constraints;
 
-import com.brotherselectronics.orderregistration.repositories.BaseRepository;
-import com.brotherselectronics.orderregistration.utils.RepositoryFactory;
+import com.brotherselectronics.orderregistration.shared.repositories.BaseRepository;
+import com.brotherselectronics.orderregistration.shared.utils.RepositoryFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import jakarta.validation.ConstraintValidator;

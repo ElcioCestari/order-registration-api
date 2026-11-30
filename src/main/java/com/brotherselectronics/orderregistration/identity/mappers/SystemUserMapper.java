@@ -1,6 +1,6 @@
 package com.brotherselectronics.orderregistration.identity.mappers;
 
-import com.brotherselectronics.orderregistration.domains.mappers.BaseMapper;
+import com.brotherselectronics.orderregistration.shared.mappers.BaseMapper;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserCreateRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;

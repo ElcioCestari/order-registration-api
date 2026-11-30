@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.services;
+package com.brotherselectronics.orderregistration.shared.services;
 
 import com.brotherselectronics.orderregistration.catalog.services.ProductService;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;

@@ -1,7 +1,7 @@
-package com.brotherselectronics.orderregistration.utils;
+package com.brotherselectronics.orderregistration.shared.utils;
 
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntity;
-import com.brotherselectronics.orderregistration.repositories.BaseRepository;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntity;
+import com.brotherselectronics.orderregistration.shared.repositories.BaseRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 

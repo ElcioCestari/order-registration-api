@@ -1,6 +1,6 @@
 package com.brotherselectronics.orderregistration.catalog.domain.entities;
 
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntityImp;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

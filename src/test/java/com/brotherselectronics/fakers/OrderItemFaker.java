@@ -2,7 +2,7 @@ package com.brotherselectronics.fakers;
 
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemResponseDTO;
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntityImp;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
 
 import static java.util.UUID.randomUUID;

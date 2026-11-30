@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.domains.entities;
+package com.brotherselectronics.orderregistration.shared.domain.entities;
 
 import lombok.Data;
 import jakarta.validation.constraints.NotBlank;
