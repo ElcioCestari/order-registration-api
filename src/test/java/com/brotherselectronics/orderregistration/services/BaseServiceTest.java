@@ -1,8 +1,9 @@
 package com.brotherselectronics.orderregistration.services;
 
+import com.brotherselectronics.orderregistration.catalog.services.ProductService;
 import com.brotherselectronics.orderregistration.domains.entities.Order;
 import com.brotherselectronics.orderregistration.domains.entities.OrderItem;
-import com.brotherselectronics.orderregistration.domains.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

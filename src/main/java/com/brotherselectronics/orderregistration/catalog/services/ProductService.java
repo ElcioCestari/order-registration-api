@@ -1,11 +1,12 @@
-package com.brotherselectronics.orderregistration.services;
+package com.brotherselectronics.orderregistration.catalog.services;
 
-import com.brotherselectronics.orderregistration.domains.dtos.ProductRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.ProductResponseDTO;
-import com.brotherselectronics.orderregistration.domains.entities.Product;
-import com.brotherselectronics.orderregistration.domains.mappers.ProductMapper;
+import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
+import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.mappers.ProductMapper;
 import com.brotherselectronics.orderregistration.exceptions.NotFoundException;
-import com.brotherselectronics.orderregistration.repositories.ProductRepository;
+import com.brotherselectronics.orderregistration.catalog.repositories.ProductRepository;
+import com.brotherselectronics.orderregistration.services.BaseService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;

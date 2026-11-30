@@ -1,7 +1,7 @@
-package com.brotherselectronics.orderregistration.controllers;
+package com.brotherselectronics.orderregistration.catalog.controllers;
 
-import com.brotherselectronics.orderregistration.domains.dtos.ProductRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.ProductResponseDTO;
+import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
+import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;

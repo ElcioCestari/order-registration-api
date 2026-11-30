@@ -1,6 +1,6 @@
-package com.brotherselectronics.orderregistration.services;
+package com.brotherselectronics.orderregistration.catalog.services;
 
-import com.brotherselectronics.orderregistration.domains.enums.Category;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 

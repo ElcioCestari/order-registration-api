@@ -1,7 +1,7 @@
-package com.brotherselectronics.orderregistration.domains.mappers;
+package com.brotherselectronics.orderregistration.catalog.mappers;
 
-import com.brotherselectronics.orderregistration.domains.dtos.ProductRequestDTO;
-import com.brotherselectronics.orderregistration.domains.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 

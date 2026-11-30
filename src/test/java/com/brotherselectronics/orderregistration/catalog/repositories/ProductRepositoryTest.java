@@ -1,8 +1,8 @@
-package com.brotherselectronics.orderregistration.repositories;
+package com.brotherselectronics.orderregistration.catalog.repositories;
 
 import com.brotherselectronics.fakers.ProductFaker;
 import com.brotherselectronics.orderregistration.configs.MongoConfig;
-import com.brotherselectronics.orderregistration.domains.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

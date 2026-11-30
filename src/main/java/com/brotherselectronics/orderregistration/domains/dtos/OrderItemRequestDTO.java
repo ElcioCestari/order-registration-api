@@ -2,7 +2,7 @@ package com.brotherselectronics.orderregistration.domains.dtos;
 
 
 import com.brotherselectronics.orderregistration.domains.constraints.ConstraintExists;
-import com.brotherselectronics.orderregistration.domains.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

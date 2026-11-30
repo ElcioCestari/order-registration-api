@@ -1,7 +1,7 @@
-package com.brotherselectronics.orderregistration.domains.dtos;
+package com.brotherselectronics.orderregistration.catalog.dtos;
 
-import com.brotherselectronics.orderregistration.domains.entities.Stock;
-import com.brotherselectronics.orderregistration.domains.enums.Category;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Stock;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
