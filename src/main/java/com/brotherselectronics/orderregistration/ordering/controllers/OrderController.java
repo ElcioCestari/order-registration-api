@@ -1,10 +1,10 @@
-package com.brotherselectronics.orderregistration.controllers;
+package com.brotherselectronics.orderregistration.ordering.controllers;
 
 
-import com.brotherselectronics.orderregistration.controllers.docs.OrderControllerSwagger;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderResponseDTO;
-import com.brotherselectronics.orderregistration.services.OrderService;
+import com.brotherselectronics.orderregistration.ordering.controllers.docs.OrderControllerSwagger;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
+import com.brotherselectronics.orderregistration.ordering.services.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

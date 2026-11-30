@@ -1,5 +1,6 @@
-package com.brotherselectronics.orderregistration.domains.entities;
+package com.brotherselectronics.orderregistration.ordering.domain.entities;
 
+import com.brotherselectronics.orderregistration.domains.entities.BaseEntityImp;
 import lombok.*;
 
 @Data

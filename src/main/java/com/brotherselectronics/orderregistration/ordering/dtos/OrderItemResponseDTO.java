@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.domains.dtos;
+package com.brotherselectronics.orderregistration.ordering.dtos;
 
 
 import lombok.AllArgsConstructor;

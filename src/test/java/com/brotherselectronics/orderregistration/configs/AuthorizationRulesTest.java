@@ -1,7 +1,7 @@
 package com.brotherselectronics.orderregistration.configs;
 
 import com.brotherselectronics.orderregistration.catalog.services.CategoryService;
-import com.brotherselectronics.orderregistration.services.OrderService;
+import com.brotherselectronics.orderregistration.ordering.services.OrderService;
 import com.brotherselectronics.orderregistration.catalog.services.ProductService;
 import com.brotherselectronics.orderregistration.identity.services.SystemUserService;
 import org.junit.jupiter.api.BeforeEach;
