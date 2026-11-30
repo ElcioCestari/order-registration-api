@@ -36,6 +36,17 @@ public class SystemUser extends BaseEntityImp implements BaseEntity, UserDetails
     @NonNull
     private Collection<SimpleGrantedAuthority> authorities;
 
+    /** Filled for customers who signed up; users created by an ADMIN may not have it. */
+    private String name;
+
+    /**
+     * Stored in lower case so the same address cannot sign up twice with different casing. Sparse: the
+     * unique index ignores users without an e-mail (such as the seeded ADMIN) instead of treating every
+     * missing value as the same duplicate.
+     */
+    @Indexed(unique = true, sparse = true)
+    private String email;
+
     public SystemUser(String id,
                       @NonNull String username,
                       @NonNull String password,

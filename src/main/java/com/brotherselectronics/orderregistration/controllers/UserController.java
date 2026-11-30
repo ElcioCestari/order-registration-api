@@ -1,6 +1,7 @@
 package com.brotherselectronics.orderregistration.controllers;
 
 import com.brotherselectronics.orderregistration.controllers.docs.UserControllerSwagger;
+import com.brotherselectronics.orderregistration.domains.dtos.CustomerSignUpRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserCreateRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserResponseDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserUpdateRequestDTO;
@@ -31,6 +32,11 @@ public class UserController implements UserControllerSwagger {
     @PostMapping("/login")
     public ResponseEntity<SystemUserResponseDTO> getUser() {
         return ok(this.systemUserService.getLoggedUser());
+    }
+
+    @PostMapping("/sign-up")
+    public ResponseEntity<SystemUserResponseDTO> signUp(@Valid @RequestBody CustomerSignUpRequestDTO dto) {
+        return status(CREATED).body(this.systemUserService.signUpCustomer(dto));
     }
 
     @GetMapping("/{id}")

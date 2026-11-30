@@ -1,5 +1,6 @@
 package com.brotherselectronics.orderregistration.controllers.docs;
 
+import com.brotherselectronics.orderregistration.domains.dtos.CustomerSignUpRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserCreateRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserResponseDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserUpdateRequestDTO;
@@ -27,6 +28,14 @@ public interface UserControllerSwagger {
     @ResponseStatus(OK)
     @PostMapping("/login")
     ResponseEntity<SystemUserResponseDTO> getUser();
+
+
+    @Operation(summary = "Customer sign-up (public)",
+            description = "Creates a CUSTOMER. The profile is set by the server; any authorities sent are ignored. "
+                    + "409 when the username or e-mail is already in use.")
+    @ResponseStatus(CREATED)
+    @PostMapping("/sign-up")
+    ResponseEntity<SystemUserResponseDTO> signUp(@RequestBody CustomerSignUpRequestDTO dto);
 
 
     @Operation(summary = "Get user by id")

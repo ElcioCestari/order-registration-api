@@ -40,6 +40,7 @@ public class SecurityConfig {
                         .hasAnyAuthority(ANY_PROFILE)
 
                         // Identity
+                        .requestMatchers(POST, "/users/sign-up").permitAll()
                         .requestMatchers(POST, "/users/login").hasAnyAuthority(ANY_PROFILE)
                         .requestMatchers("/users", "/users/**").hasAuthority(ADMIN.getAuthority())
 

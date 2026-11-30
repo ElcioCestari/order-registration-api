@@ -56,6 +56,9 @@ class AuthorizationRulesTest {
     @CsvSource(textBlock = """
             # method, path,                  profile,   expected
             # Identity
+            POST,   /users/sign-up,          ANONYMOUS, allowed
+            POST,   /users/sign-up,          CUSTOMER,  allowed
+            GET,    /users/sign-up,          ANONYMOUS, 401
             POST,   /users/login,            ADMIN,     allowed
             POST,   /users/login,            CUSTOMER,  allowed
             POST,   /users/login,            ANONYMOUS, 401

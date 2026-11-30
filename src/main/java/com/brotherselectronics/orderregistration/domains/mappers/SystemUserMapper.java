@@ -24,6 +24,8 @@ public interface SystemUserMapper extends BaseMapper<SystemUser, SystemUserReque
     default SystemUserResponseDTO toDtoResponse(@NonNull SystemUser entity) {
         return SystemUserResponseDTO.builder()
                 .username(entity.getUsername())
+                .name(entity.getName())
+                .email(entity.getEmail())
                 .id(entity.getId())
                 .credentialsNonExpired(entity.isCredentialsNonExpired())
                 .accountNonExpired(entity.isAccountNonExpired())
@@ -39,9 +41,13 @@ public interface SystemUserMapper extends BaseMapper<SystemUser, SystemUserReque
 
     @Override
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "name", ignore = true)
+    @Mapping(target = "email", ignore = true)
     SystemUser toEntity(SystemUserRequestDTO dtoRequest);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "name", ignore = true)
+    @Mapping(target = "email", ignore = true)
     SystemUser toEntity(SystemUserCreateRequestDTO dtoRequest);
 
     default SystemUser toEntity(@NonNull SystemUserUpdateRequestDTO dtoRequest) {

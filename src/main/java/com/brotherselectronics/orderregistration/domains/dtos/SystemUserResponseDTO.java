@@ -14,6 +14,8 @@ import java.util.Set;
 public class SystemUserResponseDTO {
     private String id;
     private String username;
+    private String name;
+    private String email;
     private Set<String> authorities;
     private boolean accountNonExpired;
     private boolean accountNonLocked;
