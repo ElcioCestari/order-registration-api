@@ -1,8 +1,8 @@
-package com.brotherselectronics.orderregistration.controllers.docs;
+package com.brotherselectronics.orderregistration.ordering.controllers.docs;
 
 
-import com.brotherselectronics.orderregistration.domains.dtos.OrderRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderResponseDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;

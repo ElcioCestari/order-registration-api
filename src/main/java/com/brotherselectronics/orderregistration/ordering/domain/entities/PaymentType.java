@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.domains.enums;
+package com.brotherselectronics.orderregistration.ordering.domain.entities;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

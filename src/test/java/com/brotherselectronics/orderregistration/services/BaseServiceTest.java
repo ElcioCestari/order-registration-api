@@ -1,10 +1,11 @@
 package com.brotherselectronics.orderregistration.services;
 
 import com.brotherselectronics.orderregistration.catalog.services.ProductService;
-import com.brotherselectronics.orderregistration.domains.entities.Order;
-import com.brotherselectronics.orderregistration.domains.entities.OrderItem;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import com.brotherselectronics.orderregistration.identity.services.SystemUserService;
+import com.brotherselectronics.orderregistration.ordering.services.OrderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,13 +1,13 @@
-package com.brotherselectronics.orderregistration.controllers;
+package com.brotherselectronics.orderregistration.ordering.controllers;
 
 import com.brotherselectronics.fakers.OrderFaker;
 import com.brotherselectronics.orderregistration.domains.constraints.ExistsValidator;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderResponseDTO;
-import com.brotherselectronics.orderregistration.domains.entities.Order;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import com.brotherselectronics.orderregistration.exceptions.NotFoundException;
-import com.brotherselectronics.orderregistration.repositories.OrderRepository;
-import com.brotherselectronics.orderregistration.services.OrderService;
+import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
+import com.brotherselectronics.orderregistration.ordering.services.OrderService;
 import com.brotherselectronics.orderregistration.utils.RepositoryFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

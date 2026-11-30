@@ -1,8 +1,8 @@
-package com.brotherselectronics.orderregistration.domains.dtos;
+package com.brotherselectronics.orderregistration.ordering.dtos;
 
 import com.brotherselectronics.orderregistration.domains.constraints.ConstraintExists;
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
-import com.brotherselectronics.orderregistration.domains.enums.PaymentType;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.PaymentType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;

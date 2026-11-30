@@ -1,17 +1,17 @@
 package com.brotherselectronics.fakers;
 
-import com.brotherselectronics.orderregistration.domains.dtos.OrderItemRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderItemResponseDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderResponseDTO;
-import com.brotherselectronics.orderregistration.domains.entities.Order;
-import com.brotherselectronics.orderregistration.domains.entities.OrderItem;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemRequestDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemResponseDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static com.brotherselectronics.orderregistration.domains.enums.PaymentType.CHECK;
+import static com.brotherselectronics.orderregistration.ordering.domain.entities.PaymentType.CHECK;
 import static java.math.BigDecimal.valueOf;
 import static java.time.LocalDateTime.now;
 import static java.util.UUID.randomUUID;

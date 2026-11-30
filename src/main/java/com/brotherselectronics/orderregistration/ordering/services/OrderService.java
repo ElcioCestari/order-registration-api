@@ -1,11 +1,12 @@
-package com.brotherselectronics.orderregistration.services;
+package com.brotherselectronics.orderregistration.ordering.services;
 
-import com.brotherselectronics.orderregistration.domains.dtos.OrderRequestDTO;
-import com.brotherselectronics.orderregistration.domains.dtos.OrderResponseDTO;
-import com.brotherselectronics.orderregistration.domains.entities.Order;
-import com.brotherselectronics.orderregistration.domains.mappers.OrderMapper;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
+import com.brotherselectronics.orderregistration.ordering.mappers.OrderMapper;
 import com.brotherselectronics.orderregistration.exceptions.NotFoundException;
-import com.brotherselectronics.orderregistration.repositories.OrderRepository;
+import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
+import com.brotherselectronics.orderregistration.services.BaseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
