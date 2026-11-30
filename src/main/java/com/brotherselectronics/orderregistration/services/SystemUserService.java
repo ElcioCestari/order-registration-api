@@ -1,5 +1,6 @@
 package com.brotherselectronics.orderregistration.services;
 
+import com.brotherselectronics.orderregistration.domains.dtos.CustomerSignUpRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserCreateRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserRequestDTO;
 import com.brotherselectronics.orderregistration.domains.dtos.SystemUserResponseDTO;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 
 import static java.util.stream.Collectors.toSet;
 import static org.springframework.util.CollectionUtils.isEmpty;
@@ -65,6 +67,21 @@ public class SystemUserService implements BaseService<SystemUserRequestDTO, Syst
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             throw new InternalApiException();
+        }
+    }
+
+    /**
+     * Public sign-up: always creates a CUSTOMER, whatever the caller sends. A username or e-mail already in
+     * use answers 409 without saying which one, so the endpoint does not reveal who has an account.
+     */
+    public SystemUserResponseDTO signUpCustomer(CustomerSignUpRequestDTO dto) {
+        var customer = SystemUser.Factory.customer(dto.username().trim(), encoder.encode(dto.password()));
+        customer.setName(dto.name().trim());
+        customer.setEmail(dto.email().trim().toLowerCase(Locale.ROOT));
+        try {
+            return mapper.toDtoResponse(userRepository.insert(customer));
+        } catch (DuplicateKeyException e) {
+            throw new KeyAlreadyExistsException(e);
         }
     }
 
