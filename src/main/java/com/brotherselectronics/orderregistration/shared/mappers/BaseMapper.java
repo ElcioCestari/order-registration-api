@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.domains.mappers;
+package com.brotherselectronics.orderregistration.shared.mappers;
 
 import java.util.List;
 

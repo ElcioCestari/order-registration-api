@@ -1,6 +1,6 @@
 package com.brotherselectronics.orderregistration.ordering.mappers;
 
-import com.brotherselectronics.orderregistration.domains.mappers.BaseMapper;
+import com.brotherselectronics.orderregistration.shared.mappers.BaseMapper;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemResponseDTO;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;

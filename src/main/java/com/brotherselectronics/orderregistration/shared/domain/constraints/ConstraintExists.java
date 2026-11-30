@@ -1,6 +1,6 @@
-package com.brotherselectronics.orderregistration.domains.constraints;
+package com.brotherselectronics.orderregistration.shared.domain.constraints;
 
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntity;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntity;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 

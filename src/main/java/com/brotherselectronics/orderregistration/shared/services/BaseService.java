@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.services;
+package com.brotherselectronics.orderregistration.shared.services;
 
 import org.springframework.beans.BeanUtils;
 

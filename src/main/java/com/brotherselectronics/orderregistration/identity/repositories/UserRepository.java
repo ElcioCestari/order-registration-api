@@ -1,7 +1,7 @@
 package com.brotherselectronics.orderregistration.identity.repositories;
 
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
-import com.brotherselectronics.orderregistration.repositories.BaseRepository;
+import com.brotherselectronics.orderregistration.shared.repositories.BaseRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;

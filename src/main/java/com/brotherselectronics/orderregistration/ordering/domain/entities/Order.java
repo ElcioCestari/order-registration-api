@@ -1,6 +1,6 @@
 package com.brotherselectronics.orderregistration.ordering.domain.entities;
 
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntityImp;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
 import lombok.*;
 import org.springframework.data.mongodb.core.mapping.Document;
 

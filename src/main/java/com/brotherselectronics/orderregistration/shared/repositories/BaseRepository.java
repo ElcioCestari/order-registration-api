@@ -1,6 +1,6 @@
-package com.brotherselectronics.orderregistration.repositories;
+package com.brotherselectronics.orderregistration.shared.repositories;
 
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntity;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntity;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.repository.NoRepositoryBean;
 

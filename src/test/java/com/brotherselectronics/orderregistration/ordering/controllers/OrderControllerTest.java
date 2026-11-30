@@ -1,14 +1,14 @@
 package com.brotherselectronics.orderregistration.ordering.controllers;
 
 import com.brotherselectronics.fakers.OrderFaker;
-import com.brotherselectronics.orderregistration.domains.constraints.ExistsValidator;
+import com.brotherselectronics.orderregistration.shared.domain.constraints.ExistsValidator;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
-import com.brotherselectronics.orderregistration.exceptions.NotFoundException;
+import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
 import com.brotherselectronics.orderregistration.ordering.services.OrderService;
-import com.brotherselectronics.orderregistration.utils.RepositoryFactory;
+import com.brotherselectronics.orderregistration.shared.utils.RepositoryFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

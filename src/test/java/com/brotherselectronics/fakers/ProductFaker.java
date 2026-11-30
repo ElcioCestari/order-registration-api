@@ -2,7 +2,7 @@ package com.brotherselectronics.fakers;
 
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntityImp;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Stock;
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;

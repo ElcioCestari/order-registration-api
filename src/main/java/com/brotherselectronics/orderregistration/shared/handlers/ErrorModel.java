@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.handlers;
+package com.brotherselectronics.orderregistration.shared.handlers;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

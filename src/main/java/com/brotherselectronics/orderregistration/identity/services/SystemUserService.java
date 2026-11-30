@@ -6,11 +6,11 @@ import com.brotherselectronics.orderregistration.identity.dtos.SystemUserRequest
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
 import com.brotherselectronics.orderregistration.identity.mappers.SystemUserMapper;
-import com.brotherselectronics.orderregistration.exceptions.InternalApiException;
-import com.brotherselectronics.orderregistration.exceptions.NotFoundException;
+import com.brotherselectronics.orderregistration.shared.exceptions.InternalApiException;
+import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.identity.repositories.UserRepository;
-import com.brotherselectronics.orderregistration.services.BaseService;
-import com.brotherselectronics.orderregistration.services.KeyAlreadyExistsException;
+import com.brotherselectronics.orderregistration.shared.services.BaseService;
+import com.brotherselectronics.orderregistration.shared.services.KeyAlreadyExistsException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;

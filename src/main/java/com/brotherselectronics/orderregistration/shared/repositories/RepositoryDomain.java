@@ -1,7 +1,7 @@
-package com.brotherselectronics.orderregistration.repositories;
+package com.brotherselectronics.orderregistration.shared.repositories;
 
 import com.brotherselectronics.orderregistration.catalog.repositories.ProductRepository;
-import com.brotherselectronics.orderregistration.domains.entities.BaseEntityImp;
+import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
