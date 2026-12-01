@@ -1,6 +1,7 @@
 package com.brotherselectronics.orderregistration.catalog.mappers;
 
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.dtos.CatalogProductResponseDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import org.mapstruct.BeanMapping;
@@ -18,6 +19,10 @@ public interface ProductMapper {
     ProductResponseDTO toDtoResponse(Product entity);
 
     List<ProductResponseDTO> toDtoResponseList(List<Product> entityList);
+
+    CatalogProductResponseDTO toCatalogResponse(Product entity);
+
+    List<CatalogProductResponseDTO> toCatalogResponseList(List<Product> entityList);
 
     Product toEntity(ProductRequestDTO dtoRequest);
 

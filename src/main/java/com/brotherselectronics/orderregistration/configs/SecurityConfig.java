@@ -44,9 +44,10 @@ public class SecurityConfig {
                         .requestMatchers(POST, "/users/login").hasAnyAuthority(ANY_PROFILE)
                         .requestMatchers("/users", "/users/**").hasAuthority(ADMIN.name())
 
-                        // Catalog
+                        // Catalog: /products is read-only for every profile (no cost price); writes and the
+                        // cost price live under /admin/products
                         .requestMatchers(GET, "/products", "/products/**").hasAnyAuthority(ANY_PROFILE)
-                        .requestMatchers("/products", "/products/**").hasAuthority(ADMIN.name())
+                        .requestMatchers("/admin/products", "/admin/products/**").hasAuthority(ADMIN.name())
                         .requestMatchers(GET, "/categories", "/categories/**").hasAnyAuthority(ANY_PROFILE)
 
                         // Ordering: ADMIN only until orders belong to their customer (own orders, server-side

@@ -37,4 +37,21 @@ class ProductMapperTest {
         assertThat(target.getDescription()).isNotNull();
         assertThat(target.getName()).isEqualTo("new name");
     }
+
+    @Test
+    void toCatalogResponse_keepsTheSalePriceAndDropsTheCost() {
+        Product entity = Product.builder()
+                .name("phone")
+                .unitPurchaseSale(new BigDecimal("1100.00"))
+                .unitPurchasePrice(new BigDecimal("1000.00"))
+                .build();
+        entity.setId("p1");
+
+        var dto = mapper.toCatalogResponse(entity);
+
+        assertThat(dto.getId()).isEqualTo("p1");
+        assertThat(dto.getName()).isEqualTo("phone");
+        assertThat(dto.getUnitPurchaseSale()).isEqualTo("1100.00");
+        assertThat(dto).hasNoNullFieldsOrPropertiesExcept("description", "category", "stock");
+    }
 }

@@ -1,0 +1,78 @@
+package com.brotherselectronics.orderregistration.catalog.controllers;
+
+
+import com.brotherselectronics.orderregistration.catalog.controllers.docs.AdminProductControllerSwagger;
+import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
+import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
+import com.brotherselectronics.orderregistration.catalog.services.ProductService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+import java.util.List;
+
+import static org.springframework.http.HttpStatus.CREATED;
+import static org.springframework.http.HttpStatus.NO_CONTENT;
+import static org.springframework.http.ResponseEntity.ok;
+import static org.springframework.http.ResponseEntity.status;
+
+/** Product management, ADMIN only (see SecurityConfig). Responses include the cost price. */
+@RestController
+@RequestMapping("/admin/products")
+@RequiredArgsConstructor
+@Validated
+public class AdminProductController implements AdminProductControllerSwagger {
+    private final ProductService service;
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductResponseDTO> findById(@PathVariable("id") String id) {
+        return ok(service.findById(id));
+    }
+
+    @GetMapping()
+    public ResponseEntity<Page<ProductResponseDTO>> findAll(@RequestParam(required = false, defaultValue = "10")
+                                                            @Valid
+                                                            @Min(1) int size,
+                                                            @RequestParam(required = false, defaultValue = "0")
+                                                            @Valid
+                                                            @Min(0) int page,
+                                                            @RequestParam(required = false, defaultValue = "name")
+                                                            @Valid
+                                                            @NotNull String[] sort) {
+        return ok(service.findAll(page, size, sort));
+    }
+
+    @GetMapping("all")
+    public ResponseEntity<List<ProductResponseDTO>> findAll() {
+        return ok(service.findAll());
+    }
+
+    @PostMapping
+    public ResponseEntity<ProductResponseDTO> save(@Valid @RequestBody ProductRequestDTO dto) {
+        return status(CREATED).body(service.save(dto));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductResponseDTO> update(@Valid @RequestBody ProductRequestDTO dto,
+                                                     @PathVariable String id) {
+        return ok(service.update(dto, id));
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<ProductResponseDTO> patchUpdate(@RequestBody ProductRequestDTO dto,
+                                                          @PathVariable String id) {
+        return ok(service.patch(dto, id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        service.delete(id);
+        return status(NO_CONTENT).build();
+    }
+
+}
