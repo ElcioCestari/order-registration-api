@@ -18,15 +18,16 @@ public class Product extends BaseEntityImp {
     @NotBlank
     private String name;
 
-    @NotBlank
     private String description;
 
+    /** Cost price. Optional; only the ADMIN informs it (D3). */
     @DecimalMin(value = "0")
     @DecimalMax(value = "9999.99")
-    @NotNull
     private BigDecimal unitPurchasePrice;
 
-    @DecimalMin(value = "0")
+    /** Sale price: what a customer pays and what an order keeps as its snapshot (D3). */
+    @NotNull
+    @DecimalMin(value = "0", inclusive = false)
     @DecimalMax(value = "9999.99")
     private BigDecimal unitPurchaseSale;
 

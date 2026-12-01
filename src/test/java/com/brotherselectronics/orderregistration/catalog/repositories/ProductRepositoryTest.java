@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import jakarta.validation.ConstraintViolationException;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +49,28 @@ class ProductRepositoryTest {
     void save_whenUserPasswordEmptyThenShouldNotBeSaved() {
         var entity = Product.builder().build();
         entity.setName("");
+        assertThatThrownBy(() -> repository.save(entity)).isInstanceOf(ConstraintViolationException.class);
+    }
+
+    @Test
+    void save_whenCostAndDescriptionAreMissing_thenSaves() {
+        var entity = new ProductFaker().getEntity();
+        entity.setUnitPurchasePrice(null);
+        entity.setDescription(null);
+        assertThat(repository.save(entity).getId()).isNotNull();
+    }
+
+    @Test
+    void save_whenSalePriceIsMissing_thenShouldNotBeSaved() {
+        var entity = new ProductFaker().getEntity();
+        entity.setUnitPurchaseSale(null);
+        assertThatThrownBy(() -> repository.save(entity)).isInstanceOf(ConstraintViolationException.class);
+    }
+
+    @Test
+    void save_whenSalePriceIsZero_thenShouldNotBeSaved() {
+        var entity = new ProductFaker().getEntity();
+        entity.setUnitPurchaseSale(BigDecimal.ZERO);
         assertThatThrownBy(() -> repository.save(entity)).isInstanceOf(ConstraintViolationException.class);
     }
 
