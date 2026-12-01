@@ -1,11 +1,12 @@
 package com.brotherselectronics.orderregistration.identity.mappers;
 
-import com.brotherselectronics.orderregistration.identity.domain.entities.Role;
+import com.brotherselectronics.orderregistration.identity.Role;
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserCreateRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserUpdateRequestDTO;
+import com.brotherselectronics.orderregistration.identity.security.RoleAuthorities;
 import lombok.NonNull;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -51,7 +52,7 @@ public interface SystemUserMapper {
 
     default SystemUser toEntity(@NonNull SystemUserUpdateRequestDTO dtoRequest) {
         Set<SimpleGrantedAuthority> authorities = dtoRequest.getAuthorities().stream()
-                .map(role -> new SimpleGrantedAuthority(role.getAuthority())).collect(toSet());
+                .map(RoleAuthorities::toAuthority).collect(toSet());
         return new SystemUser(null, "", dtoRequest.getPassword(), authorities);
     }
 
@@ -60,7 +61,12 @@ public interface SystemUserMapper {
                           // therefore I suppress the warning
                           @SuppressWarnings("java:S4968")
                           Collection<? extends SimpleGrantedAuthority> value) {
-        return value.stream().map(v -> Role.valueOf(v.getAuthority())).collect(toSet());
+        return value.stream().map(RoleAuthorities::toRole).collect(toSet());
+    }
+
+    /** Used by the generated toEntity methods to turn the requested roles into stored authorities. */
+    default SimpleGrantedAuthority map(Role role) {
+        return RoleAuthorities.toAuthority(role);
     }
 
     List<SystemUserResponseDTO> toDtoResponseList(List<SystemUser> all);

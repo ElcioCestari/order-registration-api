@@ -1,6 +1,6 @@
 package com.brotherselectronics.orderregistration.identity.dtos;
 
-import com.brotherselectronics.orderregistration.identity.domain.entities.Role;
+import com.brotherselectronics.orderregistration.identity.Role;
 import lombok.Data;
 
 import java.util.Set;

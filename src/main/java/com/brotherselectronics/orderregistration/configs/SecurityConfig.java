@@ -10,8 +10,8 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
-import static com.brotherselectronics.orderregistration.identity.domain.entities.Role.ADMIN;
-import static com.brotherselectronics.orderregistration.identity.domain.entities.Role.CUSTOMER;
+import static com.brotherselectronics.orderregistration.identity.Role.ADMIN;
+import static com.brotherselectronics.orderregistration.identity.Role.CUSTOMER;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.security.crypto.factory.PasswordEncoderFactories.createDelegatingPasswordEncoder;
@@ -25,7 +25,7 @@ import static org.springframework.security.crypto.factory.PasswordEncoderFactori
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private static final String[] ANY_PROFILE = {CUSTOMER.getAuthority(), ADMIN.getAuthority()};
+    private static final String[] ANY_PROFILE = {CUSTOMER.name(), ADMIN.name()};
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -42,16 +42,16 @@ public class SecurityConfig {
                         // Identity
                         .requestMatchers(POST, "/users/sign-up").permitAll()
                         .requestMatchers(POST, "/users/login").hasAnyAuthority(ANY_PROFILE)
-                        .requestMatchers("/users", "/users/**").hasAuthority(ADMIN.getAuthority())
+                        .requestMatchers("/users", "/users/**").hasAuthority(ADMIN.name())
 
                         // Catalog
                         .requestMatchers(GET, "/products", "/products/**").hasAnyAuthority(ANY_PROFILE)
-                        .requestMatchers("/products", "/products/**").hasAuthority(ADMIN.getAuthority())
+                        .requestMatchers("/products", "/products/**").hasAuthority(ADMIN.name())
                         .requestMatchers(GET, "/categories", "/categories/**").hasAnyAuthority(ANY_PROFILE)
 
                         // Ordering: ADMIN only until orders belong to their customer (own orders, server-side
                         // prices); then CUSTOMER gets POST /orders and read access to its own orders.
-                        .requestMatchers("/orders", "/orders/**").hasAuthority(ADMIN.getAuthority())
+                        .requestMatchers("/orders", "/orders/**").hasAuthority(ADMIN.name())
 
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
