@@ -3,6 +3,8 @@ package com.brotherselectronics.orderregistration.identity.controllers;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -64,21 +66,23 @@ class UserControllerTest {
         assertThat(responseDTO.getId()).isNotNull();
     }
 
-    @Test
-    @WithMockUser(roles = {"ADMIN"})
+    /** STAFF and GUEST were profiles once; they are now rejected like any unknown one. */
+    @ParameterizedTest
+    @ValueSource(strings = {"BANANA", "STAFF", "GUEST"})
+    @WithMockUser(authorities = {"ADMIN"})
     @Order(10)
-    void save_whenSendInValidAuthority_thenReturnBadRequest() throws Exception {
+    void save_whenSendInValidAuthority_thenReturnBadRequest(String authority) throws Exception {
         mockMvc.perform(post(PATH)
                         .contentType(APPLICATION_JSON)
                         .content("""
                                         {
                                             "password":"yedUsFwdkelQbxeTeQOvaScfqIOOmaa",
                                             "username":"%s",
-                                            "authorities": ["BANANA"]
+                                            "authorities": ["%s"]
                                         }
-                                """.formatted(randomUUID().toString())))
+                                """.formatted(randomUUID().toString(), authority)))
                 .andDo(print())
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isBadRequest());
     }
 
     @Test
