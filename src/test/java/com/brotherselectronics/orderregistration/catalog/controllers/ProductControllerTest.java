@@ -4,6 +4,8 @@ import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -77,13 +79,44 @@ class ProductControllerTest {
     @Order(12)
     void save_whenOptionalPrimitiveFieldsAreOmitted_thenReturnCreated() throws Exception {
         String reqBody = """
-                {"name":"mouse","description":"usb mouse","unitPurchasePrice":10,
+                {"name":"mouse","description":"usb mouse","unitPurchasePrice":10,"unitPurchaseSale":12,
                  "category":"ELETRONIC","stock":{"quantity":5}}""";
         mockMvc.perform(post(PATH)
                         .contentType(APPLICATION_JSON)
                         .content(reqBody))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.haveInStock").value(false));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(12)
+    void save_whenCostAndDescriptionAreOmitted_thenReturnCreated() throws Exception {
+        String reqBody = """
+                {"name":"cable","unitPurchaseSale":5.90,"category":"ELETRONIC","stock":{"quantity":5}}""";
+        mockMvc.perform(post(PATH)
+                        .contentType(APPLICATION_JSON)
+                        .content(reqBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.unitPurchaseSale").value("5.90"))
+                .andExpect(jsonPath("$.unitPurchasePrice").doesNotExist());
+    }
+
+    /** The sale price is what a customer pays, so it is required and must be above zero (D3). */
+    @ParameterizedTest
+    @ValueSource(strings = {"", ",\"unitPurchaseSale\":null", ",\"unitPurchaseSale\":0", ",\"unitPurchaseSale\":-1",
+        ",\"unitPurchaseSale\":10000"})
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(12)
+    void save_whenSalePriceIsMissingOrNotPositive_thenReturnBadRequest(String salePrice) throws Exception {
+        String reqBody = """
+                {"name":"cable","unitPurchasePrice":3,"category":"ELETRONIC","stock":{"quantity":5}%s}"""
+                .formatted(salePrice);
+        mockMvc.perform(post(PATH)
+                        .contentType(APPLICATION_JSON)
+                        .content(reqBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorList[0].field").value("unitPurchaseSale"));
     }
 
     @Test

@@ -27,6 +27,7 @@ public class ProductFaker extends BaseEntityImp implements EntityFake<Product, P
                 .category(Category.ELETRONIC)
                 .description(DESCRIPTION)
                 .unitPurchasePrice(UNIT_PURCHASE_PRICE)
+                .unitPurchaseSale(UNIT_PURCHASE_SALE)
                 .haveInStock(HAVE_IN_STOCK)
                 .stock(getStock())
                 .build();
