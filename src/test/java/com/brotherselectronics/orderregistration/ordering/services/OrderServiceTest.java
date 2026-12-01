@@ -5,6 +5,7 @@ import com.brotherselectronics.fakers.OrderFaker;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
 import com.brotherselectronics.orderregistration.ordering.mappers.OrderMapper;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static com.brotherselectronics.fakers.BaseEntityFake.FAKE_ID;
@@ -124,6 +126,9 @@ class OrderServiceTest {
     void update_whenSuccessfulThenSavesTheExistingOrderKeepingItsId() {
         Order incoming = fake.getEntity();
         incoming.setId("another-random-id");
+        incoming.setPayment(!order.isPayment());
+        incoming.setTotalValueOrder(new BigDecimal("155.75"));
+        incoming.setOrderItens(List.of(new OrderItem()));
         when(orderRepository.findById(FAKE_ID)).thenReturn(ofNullable(order));
         when(mapper.toEntity(any(OrderRequestDTO.class))).thenReturn(incoming);
 
@@ -133,6 +138,9 @@ class OrderServiceTest {
         verify(orderRepository).save(saved.capture());
         assertThat(saved.getValue().getId()).isEqualTo(FAKE_ID);
         assertThat(saved.getValue().getSaleDate()).isEqualTo(incoming.getSaleDate());
+        assertThat(saved.getValue().isPayment()).isEqualTo(incoming.isPayment());
+        assertThat(saved.getValue().getTotalValueOrder()).isEqualTo(incoming.getTotalValueOrder());
+        assertThat(saved.getValue().getOrderItens()).isEqualTo(incoming.getOrderItens());
     }
 
     @Test

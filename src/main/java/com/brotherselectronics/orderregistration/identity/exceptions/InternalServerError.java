@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.shared.exceptions;
+package com.brotherselectronics.orderregistration.identity.exceptions;
 
 public class InternalServerError extends RuntimeException {
 

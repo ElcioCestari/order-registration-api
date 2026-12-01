@@ -10,6 +10,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundExcep
 import com.brotherselectronics.orderregistration.catalog.repositories.ProductRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest
@@ -134,6 +136,25 @@ class ProductServiceTest {
 
         assertThat(productResponseDTO).isNotNull();
         assertEquals(productResponseDTO.getName(), fakeNewProduct.getName());
+    }
+
+    @Test
+    void update_whenSuccessfulThenSavesTheExistingProductKeepingItsIdAndRequestValues() {
+        var existing = fake.getEntity();
+        existing.setId("fakeId");
+        var request = fake.getRequestDTO();
+        request.setDescription(null);
+        request.setHaveInStock(!existing.isHaveInStock());
+        when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
+
+        service.update(request, "fakeId");
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getId()).isEqualTo("fakeId");
+        assertThat(saved.getValue().isHaveInStock()).isEqualTo(request.isHaveInStock());
+        // PUT replaces the product: a field missing from the request is cleared, not kept
+        assertThat(saved.getValue().getDescription()).isNull();
     }
 
     @Test

@@ -1,16 +1,15 @@
 package com.brotherselectronics.orderregistration.identity.services;
 
+import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
 import com.brotherselectronics.orderregistration.identity.dtos.CustomerSignUpRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserCreateRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;
-import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
 import com.brotherselectronics.orderregistration.identity.mappers.SystemUserMapper;
-import com.brotherselectronics.orderregistration.shared.exceptions.InternalApiException;
-import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.identity.repositories.UserRepository;
-import com.brotherselectronics.orderregistration.shared.services.BaseService;
-import com.brotherselectronics.orderregistration.shared.services.KeyAlreadyExistsException;
+import com.brotherselectronics.orderregistration.identity.exceptions.InternalApiException;
+import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
+import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -28,14 +27,13 @@ import static org.springframework.util.StringUtils.hasText;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class SystemUserService implements BaseService<SystemUserRequestDTO, SystemUserResponseDTO, SystemUser> {
+public class SystemUserService {
 
     private final UserRepository userRepository;
     private final SystemUserMapper mapper;
     private final MyUserDetailService userDetailService;
     private final PasswordEncoder encoder;
 
-    @Override
     public List<SystemUserResponseDTO> findAll() {
         try {
             return mapper.toDtoResponseList(userRepository.findAll());
@@ -45,7 +43,6 @@ public class SystemUserService implements BaseService<SystemUserRequestDTO, Syst
         }
     }
 
-    @Override
     public SystemUserResponseDTO findById(String id) {
         try {
             return this.mapper.toDtoResponse(getUserOrThrowNotFoundException(id));
@@ -57,7 +54,6 @@ public class SystemUserService implements BaseService<SystemUserRequestDTO, Syst
         }
     }
 
-    @Override
     public SystemUserResponseDTO save(SystemUserRequestDTO dto) {
         try {
             var entity = this.mapper.toEntity((SystemUserCreateRequestDTO) dto);
@@ -87,7 +83,6 @@ public class SystemUserService implements BaseService<SystemUserRequestDTO, Syst
         }
     }
 
-    @Override
     public SystemUserResponseDTO update(SystemUserRequestDTO dto, String id) {
         try {
             var systemUser = getUserOrThrowNotFoundException(id);
@@ -109,7 +104,6 @@ public class SystemUserService implements BaseService<SystemUserRequestDTO, Syst
         }
     }
 
-    @Override
     public void delete(String id) {
         try {
             userRepository.delete(getUserOrThrowNotFoundException(id));

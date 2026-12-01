@@ -1,11 +1,17 @@
 package com.brotherselectronics.orderregistration.ordering.mappers;
 
-import com.brotherselectronics.orderregistration.shared.mappers.BaseMapper;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
-import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import org.mapstruct.Mapper;
 
+import java.util.List;
+
 @Mapper(componentModel = "spring")
-public interface OrderMapper extends BaseMapper<Order, OrderRequestDTO, OrderResponseDTO> {
+public interface OrderMapper {
+    List<OrderResponseDTO> toDtoResponseList(List<Order> orderList);
+
+    Order toEntity(OrderRequestDTO dto);
+
+    OrderResponseDTO toDtoResponse(Order order);
 }

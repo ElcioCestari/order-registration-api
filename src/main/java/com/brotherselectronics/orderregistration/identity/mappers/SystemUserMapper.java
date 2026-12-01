@@ -1,12 +1,11 @@
 package com.brotherselectronics.orderregistration.identity.mappers;
 
-import com.brotherselectronics.orderregistration.shared.mappers.BaseMapper;
+import com.brotherselectronics.orderregistration.identity.domain.entities.Role;
+import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserCreateRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserRequestDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserUpdateRequestDTO;
-import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
-import com.brotherselectronics.orderregistration.identity.domain.entities.Role;
 import lombok.NonNull;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -14,14 +13,14 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static java.util.stream.Collectors.toSet;
 
 @Mapper(componentModel = "spring")
-public interface SystemUserMapper extends BaseMapper<SystemUser, SystemUserRequestDTO, SystemUserResponseDTO> {
+public interface SystemUserMapper {
 
-    @Override
     default SystemUserResponseDTO toDtoResponse(@NonNull SystemUser entity) {
         return SystemUserResponseDTO.builder()
                 .username(entity.getUsername())
@@ -40,7 +39,6 @@ public interface SystemUserMapper extends BaseMapper<SystemUser, SystemUserReque
                 .build();
     }
 
-    @Override
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "name", ignore = true)
     @Mapping(target = "email", ignore = true)
@@ -64,4 +62,6 @@ public interface SystemUserMapper extends BaseMapper<SystemUser, SystemUserReque
                           Collection<? extends SimpleGrantedAuthority> value) {
         return value.stream().map(v -> Role.valueOf(v.getAuthority())).collect(toSet());
     }
+
+    List<SystemUserResponseDTO> toDtoResponseList(List<SystemUser> all);
 }

@@ -1,6 +1,5 @@
 package com.brotherselectronics.orderregistration.identity.domain.entities;
 
-import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntity;
 import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
 import lombok.*;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -24,7 +23,7 @@ import static java.util.UUID.randomUUID;
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @Document("Users")
-public class SystemUser extends BaseEntityImp implements BaseEntity, UserDetails {
+public class SystemUser extends BaseEntityImp implements UserDetails {
 
     @Indexed(unique = true)
     @NonNull
