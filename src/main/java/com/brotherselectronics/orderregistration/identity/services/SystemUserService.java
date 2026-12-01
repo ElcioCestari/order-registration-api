@@ -13,7 +13,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExi
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import com.brotherselectronics.orderregistration.identity.security.RoleAuthorities;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -91,7 +91,7 @@ public class SystemUserService {
             }
             if (!isEmpty(dto.getAuthorities())) {
                 systemUser.setAuthorities(dto.getAuthorities().stream()
-                        .map(role -> new SimpleGrantedAuthority(role.getAuthority()))
+                        .map(RoleAuthorities::toAuthority)
                         .collect(toSet()));
             }
             userRepository.save(systemUser);

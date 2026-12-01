@@ -2,7 +2,7 @@ package com.brotherselectronics.orderregistration.identity.configs;
 
 import com.brotherselectronics.orderregistration.identity.configs.AdminSeeder;
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
-import com.brotherselectronics.orderregistration.identity.domain.entities.Role;
+import com.brotherselectronics.orderregistration.identity.Role;
 import com.brotherselectronics.orderregistration.identity.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +42,7 @@ class AdminSeederTest {
         assertThat(saved.getValue().getPassword()).startsWith("{bcrypt}");
         assertThat(encoder.matches("s3cret", saved.getValue().getPassword())).isTrue();
         assertThat(saved.getValue().getAuthorities())
-                .extracting("authority").containsExactly(Role.ADMIN.getAuthority());
+                .extracting("authority").containsExactly(Role.ADMIN.name());
     }
 
     @Test

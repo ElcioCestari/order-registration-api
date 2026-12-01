@@ -11,8 +11,9 @@ import jakarta.validation.constraints.NotBlank;
 import java.util.ArrayList;
 import java.util.Collection;
 
-import static com.brotherselectronics.orderregistration.identity.domain.entities.Role.ADMIN;
-import static com.brotherselectronics.orderregistration.identity.domain.entities.Role.CUSTOMER;
+import static com.brotherselectronics.orderregistration.identity.Role.ADMIN;
+import static com.brotherselectronics.orderregistration.identity.Role.CUSTOMER;
+import static com.brotherselectronics.orderregistration.identity.security.RoleAuthorities.toAuthority;
 import static java.util.Collections.unmodifiableCollection;
 import static java.util.Objects.isNull;
 import static java.util.Set.of;
@@ -57,7 +58,7 @@ public class SystemUser extends BaseEntityImp implements UserDetails {
         this.password = password;
         if (isNull(authorities) || authorities.isEmpty()) {
             this.authorities = new ArrayList<>();
-            this.authorities.add(new SimpleGrantedAuthority(CUSTOMER.getAuthority()));
+            this.authorities.add(toAuthority(CUSTOMER));
         } else {
             this.authorities = new ArrayList<>(authorities);
         }
@@ -120,7 +121,7 @@ public class SystemUser extends BaseEntityImp implements UserDetails {
                     randomUUID().toString(),
                     username,
                     password,
-                    of(new SimpleGrantedAuthority(CUSTOMER.getAuthority())));
+                    of(toAuthority(CUSTOMER)));
         }
 
         public static SystemUser buildAdmin(@NonNull final String username, @NonNull final String password) {
@@ -128,7 +129,7 @@ public class SystemUser extends BaseEntityImp implements UserDetails {
                     randomUUID().toString(),
                     username,
                     password,
-                    of(new SimpleGrantedAuthority(ADMIN.getAuthority())));
+                    of(toAuthority(ADMIN)));
         }
     }
 }

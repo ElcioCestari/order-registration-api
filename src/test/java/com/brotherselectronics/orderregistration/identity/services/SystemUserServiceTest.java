@@ -5,7 +5,7 @@ import com.brotherselectronics.orderregistration.identity.dtos.SystemUserRequest
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserUpdateRequestDTO;
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
-import com.brotherselectronics.orderregistration.identity.domain.entities.Role;
+import com.brotherselectronics.orderregistration.identity.Role;
 import com.brotherselectronics.orderregistration.identity.mappers.SystemUserMapper;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
@@ -104,7 +104,7 @@ class SystemUserServiceTest {
         service.update(dto, user.getId());
 
         assertThat(user.getPassword()).isEqualTo("current-hash");
-        assertThat(user.getAuthorities()).extracting("authority").containsExactly(Role.ADMIN.getAuthority());
+        assertThat(user.getAuthorities()).extracting("authority").containsExactly(Role.ADMIN.name());
     }
 
     @Test
@@ -118,7 +118,7 @@ class SystemUserServiceTest {
         service.update(dto, user.getId());
 
         assertThat(encoder.matches("new-password", user.getPassword())).isTrue();
-        assertThat(user.getAuthorities()).extracting("authority").containsExactly(Role.CUSTOMER.getAuthority());
+        assertThat(user.getAuthorities()).extracting("authority").containsExactly(Role.CUSTOMER.name());
     }
 
     @Test
