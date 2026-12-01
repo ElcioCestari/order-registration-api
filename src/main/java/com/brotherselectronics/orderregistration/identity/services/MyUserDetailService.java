@@ -1,7 +1,7 @@
 package com.brotherselectronics.orderregistration.identity.services;
 
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
-import com.brotherselectronics.orderregistration.shared.exceptions.InternalServerError;
+import com.brotherselectronics.orderregistration.identity.exceptions.InternalServerError;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.identity.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;

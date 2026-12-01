@@ -8,7 +8,7 @@ import com.brotherselectronics.orderregistration.identity.domain.entities.System
 import com.brotherselectronics.orderregistration.identity.domain.entities.Role;
 import com.brotherselectronics.orderregistration.identity.mappers.SystemUserMapper;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
-import com.brotherselectronics.orderregistration.shared.services.KeyAlreadyExistsException;
+import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
 import com.brotherselectronics.orderregistration.identity.repositories.UserRepository;
 import lombok.SneakyThrows;
 import org.junit.jupiter.api.BeforeEach;

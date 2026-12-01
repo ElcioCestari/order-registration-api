@@ -1,7 +1,7 @@
 package com.brotherselectronics.orderregistration.shared.handlers;
 
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
-import com.brotherselectronics.orderregistration.shared.services.KeyAlreadyExistsException;
+import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;

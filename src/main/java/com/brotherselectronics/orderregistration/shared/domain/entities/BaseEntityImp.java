@@ -7,7 +7,7 @@ import static java.util.Objects.isNull;
 import static java.util.UUID.randomUUID;
 
 @Data
-public abstract class BaseEntityImp implements BaseEntity {
+public abstract class BaseEntityImp {
     @NotBlank
     protected String id;
 

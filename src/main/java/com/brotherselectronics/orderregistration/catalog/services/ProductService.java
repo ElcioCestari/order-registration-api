@@ -1,14 +1,14 @@
 package com.brotherselectronics.orderregistration.catalog.services;
 
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
-import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import com.brotherselectronics.orderregistration.catalog.mappers.ProductMapper;
-import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.catalog.repositories.ProductRepository;
-import com.brotherselectronics.orderregistration.shared.services.BaseService;
+import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
@@ -21,7 +21,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ProductService implements BaseService<ProductRequestDTO, ProductResponseDTO, Product> {
+public class ProductService {
 
     private final ProductMapper mapper;
     private final ProductRepository productRepository;
@@ -37,21 +37,18 @@ public class ProductService implements BaseService<ProductRequestDTO, ProductRes
         );
     }
 
-    @Override
     @Cacheable("productFindAll")
     public List<ProductResponseDTO> findAll() {
         List<Product> productList = productRepository.findAll();
         return mapper.toDtoResponseList(productList);
     }
 
-    @Override
     @Cacheable(cacheNames = "products", key = "#id")
     public ProductResponseDTO findById(String id) {
         Product product = getProductFromRepositoryOrThrowNotFoundException(id);
         return mapper.toDtoResponse(product);
     }
 
-    @Override
     @CacheEvict(allEntries = true, cacheNames = "productFindAll")
     public ProductResponseDTO save(ProductRequestDTO dto) {
         Product product = mapperToProduct(dto);
@@ -59,18 +56,16 @@ public class ProductService implements BaseService<ProductRequestDTO, ProductRes
         return mapper.toDtoResponse(product);
     }
 
-    @Override
     @CachePut(cacheNames = "products", key = "#id")
     @CacheEvict(allEntries = true, cacheNames = "productFindAll")
     public ProductResponseDTO update(ProductRequestDTO dto, String id) {
         Product productSaved = this.getProductFromRepositoryOrThrowNotFoundException(id);
         Product productToMerge = mapperToProduct(dto);
-        merge(productToMerge, productSaved);
+        BeanUtils.copyProperties(productToMerge, productSaved, "id");
         productRepository.save(productSaved);
         return mapper.toDtoResponse(productSaved);
     }
 
-    @Override
     @Caching(evict = {
         @CacheEvict(allEntries = true, cacheNames = "productFindAll"),
         @CacheEvict(cacheNames = "products", key = "#id")

@@ -1,4 +1,4 @@
-package com.brotherselectronics.orderregistration.shared.services;
+package com.brotherselectronics.orderregistration.shared.exceptions;
 
 import org.springframework.dao.DuplicateKeyException;
 
