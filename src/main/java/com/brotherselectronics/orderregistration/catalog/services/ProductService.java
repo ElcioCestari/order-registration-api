@@ -1,6 +1,7 @@
 package com.brotherselectronics.orderregistration.catalog.services;
 
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.dtos.CatalogProductResponseDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import com.brotherselectronics.orderregistration.catalog.mappers.ProductMapper;
@@ -18,78 +19,105 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * Products for both audiences: the ADMIN management view ({@link ProductResponseDTO}, with the cost price)
+ * and the catalog every profile reads ({@link CatalogProductResponseDTO}, without it). Each view has its own
+ * caches, so a cached admin response is never served by the catalog; every write evicts both.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class ProductService {
 
+    static final String ADMIN_BY_ID = "products";
+    static final String ADMIN_LISTS = "productFindAll";
+    static final String CATALOG_BY_ID = "catalogProducts";
+    static final String CATALOG_LISTS = "catalogProductFindAll";
+
     private final ProductMapper mapper;
     private final ProductRepository productRepository;
 
-    @Cacheable("productFindAll")
+    // Catalog (every profile)
+
+    @Cacheable(CATALOG_LISTS)
+    public Page<CatalogProductResponseDTO> findCatalog(final Integer page, final Integer size, final String... sort) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sort));
+        Page<Product> productPage = productRepository.findAll(pageable);
+        return new PageImpl<>(mapper.toCatalogResponseList(productPage.toList()), pageable,
+                productPage.getTotalElements());
+    }
+
+    @Cacheable(CATALOG_LISTS)
+    public List<CatalogProductResponseDTO> findCatalog() {
+        return mapper.toCatalogResponseList(productRepository.findAll());
+    }
+
+    @Cacheable(cacheNames = CATALOG_BY_ID, key = "#id")
+    public CatalogProductResponseDTO findCatalogById(String id) {
+        return mapper.toCatalogResponse(getProductFromRepositoryOrThrowNotFoundException(id));
+    }
+
+    // Management (ADMIN)
+
+    @Cacheable(ADMIN_LISTS)
     public Page<ProductResponseDTO> findAll(final Integer page, final Integer size, final String... sort) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(sort));
         Page<Product> productPage = productRepository.findAll(pageable);
-        return new PageImpl<>(mapper.toDtoResponseList(
-                productPage.toList()),
-                pageable,
-                productPage.getTotalElements()
-        );
+        return new PageImpl<>(mapper.toDtoResponseList(productPage.toList()), pageable,
+                productPage.getTotalElements());
     }
 
-    @Cacheable("productFindAll")
+    @Cacheable(ADMIN_LISTS)
     public List<ProductResponseDTO> findAll() {
-        List<Product> productList = productRepository.findAll();
-        return mapper.toDtoResponseList(productList);
+        return mapper.toDtoResponseList(productRepository.findAll());
     }
 
-    @Cacheable(cacheNames = "products", key = "#id")
+    @Cacheable(cacheNames = ADMIN_BY_ID, key = "#id")
     public ProductResponseDTO findById(String id) {
-        Product product = getProductFromRepositoryOrThrowNotFoundException(id);
-        return mapper.toDtoResponse(product);
+        return mapper.toDtoResponse(getProductFromRepositoryOrThrowNotFoundException(id));
     }
 
-    @CacheEvict(allEntries = true, cacheNames = "productFindAll")
+    @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS})
     public ProductResponseDTO save(ProductRequestDTO dto) {
-        Product product = mapperToProduct(dto);
+        Product product = mapper.toEntity(dto);
         productRepository.save(product);
         return mapper.toDtoResponse(product);
     }
 
-    @CachePut(cacheNames = "products", key = "#id")
-    @CacheEvict(allEntries = true, cacheNames = "productFindAll")
+    @Caching(put = @CachePut(cacheNames = ADMIN_BY_ID, key = "#id"), evict = {
+        @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS}),
+        @CacheEvict(cacheNames = CATALOG_BY_ID, key = "#id")
+    })
     public ProductResponseDTO update(ProductRequestDTO dto, String id) {
         Product productSaved = this.getProductFromRepositoryOrThrowNotFoundException(id);
-        Product productToMerge = mapperToProduct(dto);
+        Product productToMerge = mapper.toEntity(dto);
         BeanUtils.copyProperties(productToMerge, productSaved, "id");
         productRepository.save(productSaved);
         return mapper.toDtoResponse(productSaved);
     }
 
+    @Caching(put = @CachePut(cacheNames = ADMIN_BY_ID, key = "#id"), evict = {
+        @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS}),
+        @CacheEvict(cacheNames = CATALOG_BY_ID, key = "#id")
+    })
+    public ProductResponseDTO patch(ProductRequestDTO dto, String id) {
+        Product product = getProductFromRepositoryOrThrowNotFoundException(id);
+        mapper.merge(dto, product);
+        productRepository.save(product);
+        return mapper.toDtoResponse(product);
+    }
+
     @Caching(evict = {
-        @CacheEvict(allEntries = true, cacheNames = "productFindAll"),
-        @CacheEvict(cacheNames = "products", key = "#id")
+        @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS}),
+        @CacheEvict(cacheNames = {ADMIN_BY_ID, CATALOG_BY_ID}, key = "#id")
     })
     public void delete(String id) {
         this.getProductFromRepositoryOrThrowNotFoundException(id);
         productRepository.deleteById(id);
     }
 
-    private Product mapperToProduct(ProductRequestDTO dto) {
-        return mapper.toEntity(dto);
-    }
-
     private Product getProductFromRepositoryOrThrowNotFoundException(String id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
-    }
-
-    @CachePut(cacheNames = "products", key = "#id")
-    @CacheEvict(allEntries = true, cacheNames = "productFindAll")
-    public ProductResponseDTO patch(ProductRequestDTO dto, String id) {
-        Product product = getProductFromRepositoryOrThrowNotFoundException(id);
-        mapper.merge(dto, product);
-        productRepository.save(product);
-        return mapper.toDtoResponse(product);
     }
 }

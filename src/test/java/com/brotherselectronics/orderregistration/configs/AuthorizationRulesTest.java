@@ -74,20 +74,33 @@ class AuthorizationRulesTest {
             PUT,    /users/some-id,          CUSTOMER,  403
             DELETE, /users/some-id,          ADMIN,     allowed
             DELETE, /users/some-id,          CUSTOMER,  403
-            # Catalog
+            # Catalog: /products is read-only for every profile
             GET,    /products,               ADMIN,     allowed
             GET,    /products,               CUSTOMER,  allowed
             GET,    /products,               ANONYMOUS, 401
             GET,    /products/all,           CUSTOMER,  allowed
             GET,    /products/some-id,       CUSTOMER,  allowed
-            POST,   /products,               ADMIN,     allowed
-            POST,   /products,               CUSTOMER,  403
-            PUT,    /products/some-id,       ADMIN,     allowed
-            PUT,    /products/some-id,       CUSTOMER,  403
-            PATCH,  /products/some-id,       ADMIN,     allowed
-            PATCH,  /products/some-id,       CUSTOMER,  403
-            DELETE, /products/some-id,       ADMIN,     allowed
-            DELETE, /products/some-id,       CUSTOMER,  403
+            POST,   /products,               ADMIN,     403
+            PUT,    /products/some-id,       ADMIN,     403
+            PATCH,  /products/some-id,       ADMIN,     403
+            DELETE, /products/some-id,       ADMIN,     403
+            # Catalog management: ADMIN only
+            GET,    /admin/products,         ADMIN,     allowed
+            GET,    /admin/products,         CUSTOMER,  403
+            GET,    /admin/products,         ANONYMOUS, 401
+            GET,    /admin/products/all,     ADMIN,     allowed
+            GET,    /admin/products/all,     CUSTOMER,  403
+            GET,    /admin/products/some-id, ADMIN,     allowed
+            GET,    /admin/products/some-id, CUSTOMER,  403
+            POST,   /admin/products,         ADMIN,     allowed
+            POST,   /admin/products,         CUSTOMER,  403
+            POST,   /admin/products,         ANONYMOUS, 401
+            PUT,    /admin/products/some-id, ADMIN,     allowed
+            PUT,    /admin/products/some-id, CUSTOMER,  403
+            PATCH,  /admin/products/some-id, ADMIN,     allowed
+            PATCH,  /admin/products/some-id, CUSTOMER,  403
+            DELETE, /admin/products/some-id, ADMIN,     allowed
+            DELETE, /admin/products/some-id, CUSTOMER,  403
             GET,    /categories,             CUSTOMER,  allowed
             GET,    /categories/ELETRONIC,   CUSTOMER,  allowed
             GET,    /categories,             ANONYMOUS, 401
