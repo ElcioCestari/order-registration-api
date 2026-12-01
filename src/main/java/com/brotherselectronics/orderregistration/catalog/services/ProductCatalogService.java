@@ -1,0 +1,20 @@
+package com.brotherselectronics.orderregistration.catalog.services;
+
+import com.brotherselectronics.orderregistration.catalog.ProductCatalog;
+import com.brotherselectronics.orderregistration.catalog.repositories.ProductRepository;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ProductCatalogService implements ProductCatalog {
+
+    private final ProductRepository productRepository;
+
+    public ProductCatalogService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    @Override
+    public boolean exists(String productId) {
+        return this.productRepository.existsById(productId);
+    }
+}

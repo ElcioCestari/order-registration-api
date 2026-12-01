@@ -1,17 +1,13 @@
 package com.brotherselectronics.orderregistration.identity.repositories;
 
 import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
-import com.brotherselectronics.orderregistration.shared.repositories.BaseRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
 @Repository
-public interface UserRepository extends BaseRepository<SystemUser, String> {
-    @Override
-    default Class<SystemUser> getEntityClass() {
-        return SystemUser.class;
-    }
+public interface UserRepository extends MongoRepository<SystemUser, String> {
 
     Optional<SystemUser> findByUsername(String login);
 }

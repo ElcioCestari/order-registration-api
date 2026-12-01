@@ -1,8 +1,7 @@
 package com.brotherselectronics.orderregistration.ordering.dtos;
 
 
-import com.brotherselectronics.orderregistration.shared.domain.constraints.ConstraintExists;
-import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
+import com.brotherselectronics.orderregistration.ordering.constraints.ExistingProduct;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,7 +17,7 @@ import jakarta.validation.constraints.NotNull;
 public class OrderItemRequestDTO {
 
     @NotEmpty
-    @ConstraintExists(entityRepository = Product.class)
+    @ExistingProduct
     private String productId;
 
     @NotNull

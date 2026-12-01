@@ -1,15 +1,14 @@
 package com.brotherselectronics.orderregistration.ordering.dtos;
 
-import com.brotherselectronics.orderregistration.shared.domain.constraints.ConstraintExists;
-import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
+import com.brotherselectronics.orderregistration.ordering.constraints.ExistingUser;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.PaymentType;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -37,6 +36,6 @@ public class OrderRequestDTO {
     @DecimalMin(value = "0")
     private BigDecimal totalValueOrder;
 
-    @ConstraintExists(entityRepository = SystemUser.class)
+    @ExistingUser
     private String userId;
 }

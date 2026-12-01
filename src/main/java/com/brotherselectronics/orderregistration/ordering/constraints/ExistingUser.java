@@ -1,6 +1,5 @@
-package com.brotherselectronics.orderregistration.shared.domain.constraints;
+package com.brotherselectronics.orderregistration.ordering.constraints;
 
-import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntity;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 
@@ -12,17 +11,18 @@ import java.lang.annotation.Target;
 import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.ElementType.PARAMETER;
 
+/**
+ * The annotated id must belong to an existing user. A null id is valid: leave it to @NotNull.
+ */
 @Target({FIELD, PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@Constraint(validatedBy = ExistsValidator.class)
-public @interface ConstraintExists {
+@Constraint(validatedBy = ExistingUserValidator.class)
+public @interface ExistingUser {
 
     String message() default "Invalid id: not found";
 
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};
-
-    Class<? extends BaseEntity> entityRepository();
 }
