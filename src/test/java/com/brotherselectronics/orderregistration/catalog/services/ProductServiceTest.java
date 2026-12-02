@@ -58,13 +58,13 @@ class ProductServiceTest {
     @Test
     void findAll_whenHasDataThenReturnNotEmptyList() {
         when(repository.findAll()).thenReturn((List<Product>) fake.getEntityCollection());
-        assertThat(service.findAll()).isNotEmpty();
+        assertThat(service.findAll(null)).isNotEmpty();
     }
 
     @Test
     void findAll_whenHasNotDataThenReturnEmptyList() {
         when(repository.findAll()).thenReturn((List<Product>) fake.getEmptyEntityCollection());
-        assertThat(service.findAll()).isEmpty();
+        assertThat(service.findAll(null)).isEmpty();
     }
 
     @Test
@@ -74,7 +74,7 @@ class ProductServiceTest {
         when(repository.findAll(pageable))
                 .thenReturn(new PageImpl<>((List<Product>) fake.getEmptyEntityCollection()));
 
-        assertThat(service.findAll(1, 2, "name")).isEmpty();
+        assertThat(service.findAll(1, 2, null, "name")).isEmpty();
     }
 
     @Test
@@ -85,9 +85,35 @@ class ProductServiceTest {
         Page<ProductResponseDTO> all = service.findAll(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
+                null,
                 valueOf(pageable.getSort()));
 
         assertThat(all).isNotEmpty();
+    }
+
+    @Test
+    void findAll_whenStatusIsGivenThenFiltersByIt() {
+        when(repository.findAllByStatus(INACTIVE)).thenReturn(List.of(fake.getEntity()));
+
+        assertThat(service.findAll(INACTIVE)).hasSize(1);
+        verify(repository).findAllByStatus(INACTIVE);
+    }
+
+    @Test
+    void findCatalog_readsOnlyActiveProducts() {
+        when(repository.findAllByStatus(ACTIVE)).thenReturn(List.of(fake.getEntity()));
+
+        assertThat(service.findCatalog()).hasSize(1);
+        verify(repository).findAllByStatus(ACTIVE);
+    }
+
+    @Test
+    void findCatalogById_whenProductIsNotActiveThenThrowNotFound() {
+        when(repository.findByIdAndStatus("fakeId", ACTIVE)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findCatalogById("fakeId"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Product not found with id: fakeId");
     }
 
     @Test

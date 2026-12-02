@@ -1,8 +1,10 @@
 package com.brotherselectronics.orderregistration.catalog.controllers.docs;
 
+import com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +36,9 @@ public interface AdminProductControllerSwagger {
                                                      @Valid
                                                      @Min(0)
                                                      int page,
+                                                     @RequestParam(required = false)
+                                                     @Parameter(description = "ACTIVE or INACTIVE; omit for all")
+                                                     ProductStatus status,
                                                      @RequestParam(required = false, defaultValue = "name")
                                                      @Valid
                                                      @NotNull
@@ -42,7 +47,9 @@ public interface AdminProductControllerSwagger {
     @GetMapping("all")
     @ResponseStatus(OK)
     @Operation(summary = "Get all products")
-    ResponseEntity<List<ProductResponseDTO>> findAll();
+    ResponseEntity<List<ProductResponseDTO>> findAll(@RequestParam(required = false)
+                                                     @Parameter(description = "ACTIVE or INACTIVE; omit for all")
+                                                     ProductStatus status);
 
     @PostMapping
     @ResponseStatus(CREATED)

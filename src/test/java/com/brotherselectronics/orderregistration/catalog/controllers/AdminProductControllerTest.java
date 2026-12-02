@@ -19,6 +19,10 @@ import static com.brotherselectronics.orderregistration.testsutils.JsonUtils.*;
 import static java.util.Arrays.stream;
 import static java.util.UUID.randomUUID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -235,6 +239,28 @@ class AdminProductControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("INACTIVE"));
         }
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(51)
+    void findAll_whenFilteredByStatus_thenReturnsOnlyThatStatus() throws Exception {
+        mockMvc.perform(get(PATH).param("status", "INACTIVE").param("size", "1000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].status", everyItem(is("INACTIVE"))))
+                .andExpect(jsonPath("$.content[*].id", hasItem(product.getId())));
+        mockMvc.perform(get(PATH + "/all").param("status", "ACTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].status", everyItem(is("ACTIVE"))))
+                .andExpect(jsonPath("$[*].id", not(hasItem(product.getId()))));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(51)
+    void findAll_whenStatusIsUnknown_thenReturnBadRequest() throws Exception {
+        mockMvc.perform(get(PATH).param("status", "DELETED"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
