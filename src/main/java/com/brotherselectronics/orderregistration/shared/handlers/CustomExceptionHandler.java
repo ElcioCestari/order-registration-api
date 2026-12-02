@@ -1,5 +1,6 @@
 package com.brotherselectronics.orderregistration.shared.handlers;
 
+import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +51,17 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = KeyAlreadyExistsException.class)
     @ResponseStatus(CONFLICT)
     protected ResponseEntity<ErrorModel> handleKeyAlreadyExists(KeyAlreadyExistsException ex, WebRequest request) {
+        var errorModel = ErrorModel.builder()
+                .httpStatus(CONFLICT)
+                .timestamp(now())
+                .message(ex.getMessage())
+                .build();
+        return new ResponseEntity<>(errorModel, CONFLICT);
+    }
+
+    @ExceptionHandler(value = ConflictException.class)
+    @ResponseStatus(CONFLICT)
+    protected ResponseEntity<ErrorModel> handleConflictException(ConflictException ex, WebRequest request) {
         var errorModel = ErrorModel.builder()
                 .httpStatus(CONFLICT)
                 .timestamp(now())

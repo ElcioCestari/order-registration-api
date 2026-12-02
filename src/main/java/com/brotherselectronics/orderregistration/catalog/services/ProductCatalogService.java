@@ -16,6 +16,11 @@ public class ProductCatalogService implements ProductCatalog {
     }
 
     @Override
+    public boolean exists(String productId) {
+        return this.productRepository.existsById(productId);
+    }
+
+    @Override
     public boolean isActive(String productId) {
         return this.productRepository.existsByIdAndStatus(productId, ACTIVE);
     }
