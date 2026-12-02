@@ -21,6 +21,18 @@ class ProductCatalogServiceTest {
     private ProductCatalogService service;
 
     @Test
+    void exists_whenTheRepositoryHasTheIdThenReturnTrue() {
+        when(repository.existsById("some-id")).thenReturn(true);
+        assertThat(service.exists("some-id")).isTrue();
+    }
+
+    @Test
+    void exists_whenTheRepositoryDoesNotHaveTheIdThenReturnFalse() {
+        when(repository.existsById("some-id")).thenReturn(false);
+        assertThat(service.exists("some-id")).isFalse();
+    }
+
+    @Test
     void isActive_whenTheProductIsActiveThenReturnTrue() {
         when(repository.existsByIdAndStatus("some-id", ACTIVE)).thenReturn(true);
         assertThat(service.isActive("some-id")).isTrue();

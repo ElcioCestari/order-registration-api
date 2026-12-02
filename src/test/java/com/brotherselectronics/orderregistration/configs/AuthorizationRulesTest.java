@@ -4,6 +4,7 @@ import com.brotherselectronics.orderregistration.catalog.services.CategoryServic
 import com.brotherselectronics.orderregistration.ordering.services.OrderService;
 import com.brotherselectronics.orderregistration.catalog.services.ProductService;
 import com.brotherselectronics.orderregistration.identity.services.SystemUserService;
+import com.brotherselectronics.orderregistration.inventory.services.InventoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -46,6 +47,8 @@ class AuthorizationRulesTest {
     private SystemUserService systemUserService;
     @MockitoBean
     private CategoryService categoryService;
+    @MockitoBean
+    private InventoryService inventoryService;
 
     @BeforeEach
     void setUp() {
@@ -109,6 +112,12 @@ class AuthorizationRulesTest {
             GET,    /categories/ELETRONIC,   CUSTOMER,  allowed
             GET,    /categories,             ANONYMOUS, 401
             POST,   /categories,             ADMIN,     403
+            # Inventory: ADMIN only
+            GET,    /admin/inventory/some-id, ADMIN,    allowed
+            GET,    /admin/inventory/some-id, CUSTOMER, 403
+            GET,    /admin/inventory/some-id, ANONYMOUS, 401
+            PATCH,  /admin/inventory/some-id, ADMIN,    allowed
+            PATCH,  /admin/inventory/some-id, CUSTOMER, 403
             # Ordering (ADMIN only for now)
             GET,    /orders,                 ADMIN,     allowed
             GET,    /orders,                 CUSTOMER,  403
