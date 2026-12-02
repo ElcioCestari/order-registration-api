@@ -21,6 +21,8 @@ public interface ProductRepository extends MongoRepository<Product, String> {
 
     Optional<Product> findByIdAndStatus(String id, ProductStatus status);
 
+    boolean existsByIdAndStatus(String id, ProductStatus status);
+
     @Query("{}")
     List<PriceProductProjection> findPriceProduct();
 }

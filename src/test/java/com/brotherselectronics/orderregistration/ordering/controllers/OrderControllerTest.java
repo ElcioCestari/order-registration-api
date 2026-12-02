@@ -94,7 +94,7 @@ class OrderControllerTest {
     @WithMockUser(authorities = {"ADMIN"})
     void save_whenReceiveValidRequestDTOThenReturnResponseDTO() throws Exception {
         when(orderService.save(any(OrderRequestDTO.class))).thenReturn(responseDTOStub);
-        when(this.productCatalog.exists(anyString())).thenReturn(true);
+        when(this.productCatalog.isActive(anyString())).thenReturn(true);
         when(this.userDirectory.exists(anyString())).thenReturn(true);
         mockMvc.perform(post(END_POINT)
                         .contentType(APPLICATION_JSON)
@@ -105,8 +105,8 @@ class OrderControllerTest {
 
     @Test
     @WithMockUser(authorities = {"ADMIN"})
-    void save_whenProductDoesNotExistThenReturnBadRequest() throws Exception {
-        when(this.productCatalog.exists(anyString())).thenReturn(false);
+    void save_whenProductIsUnknownOrInactiveThenReturnBadRequest() throws Exception {
+        when(this.productCatalog.isActive(anyString())).thenReturn(false);
         when(this.userDirectory.exists(anyString())).thenReturn(true);
         mockMvc.perform(post(END_POINT)
                         .contentType(APPLICATION_JSON)
@@ -118,7 +118,7 @@ class OrderControllerTest {
     @Test
     @WithMockUser(authorities = {"ADMIN"})
     void save_whenUserDoesNotExistThenReturnBadRequest() throws Exception {
-        when(this.productCatalog.exists(anyString())).thenReturn(true);
+        when(this.productCatalog.isActive(anyString())).thenReturn(true);
         when(this.userDirectory.exists(anyString())).thenReturn(false);
         mockMvc.perform(post(END_POINT)
                         .contentType(APPLICATION_JSON)
@@ -132,7 +132,7 @@ class OrderControllerTest {
     void update_whenReceiveValidRequestDTOThenReturnResponseDTO() throws Exception {
         String fakeId = "any id";
         when(orderService.update(any(OrderRequestDTO.class), anyString())).thenReturn(responseDTOStub);
-        when(this.productCatalog.exists(anyString())).thenReturn(true);
+        when(this.productCatalog.isActive(anyString())).thenReturn(true);
         when(this.userDirectory.exists(anyString())).thenReturn(true);
 
         mockMvc.perform(put(END_POINT + "/" + fakeId)
@@ -147,7 +147,7 @@ class OrderControllerTest {
         String fakeId = "any id";
         String msg = "Resource not found with id: " + fakeId;
         when(orderService.update(any(OrderRequestDTO.class), anyString())).thenThrow(new NotFoundException((msg)));
-        when(this.productCatalog.exists(anyString())).thenReturn(true);
+        when(this.productCatalog.isActive(anyString())).thenReturn(true);
         when(this.userDirectory.exists(anyString())).thenReturn(true);
 
         mockMvc.perform(put(END_POINT + "/" + fakeId)

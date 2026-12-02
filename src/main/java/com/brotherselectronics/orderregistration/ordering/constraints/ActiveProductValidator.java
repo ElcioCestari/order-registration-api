@@ -7,16 +7,16 @@ import jakarta.validation.ConstraintValidatorContext;
 /**
  * Not a @Component: Hibernate Validator creates it through Spring, which injects the constructor.
  */
-public class ExistingProductValidator implements ConstraintValidator<ExistingProduct, String> {
+public class ActiveProductValidator implements ConstraintValidator<ActiveProduct, String> {
 
     private final ProductCatalog productCatalog;
 
-    public ExistingProductValidator(ProductCatalog productCatalog) {
+    public ActiveProductValidator(ProductCatalog productCatalog) {
         this.productCatalog = productCatalog;
     }
 
     @Override
     public boolean isValid(String productId, ConstraintValidatorContext context) {
-        return productId == null || productCatalog.exists(productId);
+        return productId == null || productCatalog.isActive(productId);
     }
 }

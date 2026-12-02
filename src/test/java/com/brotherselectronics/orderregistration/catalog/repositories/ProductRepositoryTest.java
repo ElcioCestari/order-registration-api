@@ -100,6 +100,8 @@ class ProductRepositoryTest {
         assertThat(repository.findAllByStatus(ACTIVE, PageRequest.of(0, 10)).getTotalElements()).isEqualTo(3);
         assertThat(repository.findByIdAndStatus(id, ACTIVE)).isEmpty();
         assertThat(repository.findByIdAndStatus(id, INACTIVE)).isPresent();
+        assertThat(repository.existsByIdAndStatus(id, ACTIVE)).isFalse();
+        assertThat(repository.existsByIdAndStatus(id, INACTIVE)).isTrue();
     }
 
     @Test
