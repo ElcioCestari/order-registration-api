@@ -25,7 +25,10 @@ import java.util.Optional;
 
 import static java.lang.String.valueOf;
 import static java.util.Optional.ofNullable;
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.INACTIVE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -174,21 +177,76 @@ class ProductServiceTest {
     }
 
     @Test
-    void delete_whenSuccessful() {
-        String fakeId = "fakeId";
-        when(repository.findById(fakeId)).thenReturn(ofNullable(fake.getEntity()));
-        assertDoesNotThrow(() -> service.delete(fakeId));
+    void save_whenSuccessfulThenTheNewProductIsActive() {
+        var response = service.save(fake.getRequestDTO());
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(ACTIVE);
+        assertThat(response.getStatus()).isEqualTo(ACTIVE);
     }
 
     @Test
-    void delete_whenFail() {
-        String fakeId = "fakeId";
-        when(repository.findById(fakeId)).thenReturn(Optional.empty());
-        try {
-            service.delete(fakeId);
-            fail(FAIL_MSG);
-        } catch (NotFoundException e) {
-            assertEquals(e.getMessage(), "Product not found with id: " + fakeId);
-        }
+    void update_whenProductIsInactiveThenKeepsItInactive() {
+        var existing = fake.getEntity();
+        existing.deactivate();
+        when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
+
+        service.update(fake.getRequestDTO(), "fakeId");
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(INACTIVE);
+    }
+
+    @Test
+    void deactivate_whenActiveThenSavesItInactive() {
+        when(repository.findById("fakeId")).thenReturn(ofNullable(fake.getEntity()));
+
+        var response = service.deactivate("fakeId");
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(INACTIVE);
+        assertThat(response.getStatus()).isEqualTo(INACTIVE);
+    }
+
+    @Test
+    void deactivate_whenAlreadyInactiveThenStaysInactive() {
+        var existing = fake.getEntity();
+        existing.deactivate();
+        when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
+
+        assertThat(service.deactivate("fakeId").getStatus()).isEqualTo(INACTIVE);
+    }
+
+    @Test
+    void activate_whenInactiveThenSavesItActive() {
+        var existing = fake.getEntity();
+        existing.deactivate();
+        when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
+
+        var response = service.activate("fakeId");
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(ACTIVE);
+        assertThat(response.getStatus()).isEqualTo(ACTIVE);
+    }
+
+    @Test
+    void activate_whenAlreadyActiveThenStaysActive() {
+        when(repository.findById("fakeId")).thenReturn(ofNullable(fake.getEntity()));
+
+        assertThat(service.activate("fakeId").getStatus()).isEqualTo(ACTIVE);
+    }
+
+    @Test
+    void deactivate_whenNotFoundThenThrowNotFound() {
+        when(repository.findById("fakeId")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deactivate("fakeId"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Product not found with id: fakeId");
     }
 }

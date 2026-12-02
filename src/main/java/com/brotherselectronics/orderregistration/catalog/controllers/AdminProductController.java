@@ -17,11 +17,13 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 import static org.springframework.http.HttpStatus.CREATED;
-import static org.springframework.http.HttpStatus.NO_CONTENT;
 import static org.springframework.http.ResponseEntity.ok;
 import static org.springframework.http.ResponseEntity.status;
 
-/** Product management, ADMIN only (see SecurityConfig). Responses include the cost price. */
+/**
+ * Product management, ADMIN only (see SecurityConfig). Responses include the cost price and the status.
+ * There is no DELETE: a product is deactivated, never removed, so past orders keep pointing at it.
+ */
 @RestController
 @RequestMapping("/admin/products")
 @RequiredArgsConstructor
@@ -69,10 +71,14 @@ public class AdminProductController implements AdminProductControllerSwagger {
         return ok(service.patch(dto, id));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
-        service.delete(id);
-        return status(NO_CONTENT).build();
+    @PostMapping("/{id}/deactivate")
+    public ResponseEntity<ProductResponseDTO> deactivate(@PathVariable String id) {
+        return ok(service.deactivate(id));
+    }
+
+    @PostMapping("/{id}/activate")
+    public ResponseEntity<ProductResponseDTO> activate(@PathVariable String id) {
+        return ok(service.activate(id));
     }
 
 }

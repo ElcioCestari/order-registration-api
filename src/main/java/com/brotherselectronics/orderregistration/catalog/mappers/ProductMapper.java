@@ -6,6 +6,7 @@ import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
 import java.util.List;
@@ -24,8 +25,11 @@ public interface ProductMapper {
 
     List<CatalogProductResponseDTO> toCatalogResponseList(List<Product> entityList);
 
+    /** The status is not part of the request: a new product starts ACTIVE (see {@link Product}). */
+    @Mapping(target = "status", ignore = true)
     Product toEntity(ProductRequestDTO dtoRequest);
 
     @BeanMapping(nullValuePropertyMappingStrategy = IGNORE, nullValueCheckStrategy = ALWAYS)
+    @Mapping(target = "status", ignore = true)
     void merge(ProductRequestDTO source, @MappingTarget Product target);
 }

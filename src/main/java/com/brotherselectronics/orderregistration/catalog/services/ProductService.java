@@ -91,7 +91,8 @@ public class ProductService {
     public ProductResponseDTO update(ProductRequestDTO dto, String id) {
         Product productSaved = this.getProductFromRepositoryOrThrowNotFoundException(id);
         Product productToMerge = mapper.toEntity(dto);
-        BeanUtils.copyProperties(productToMerge, productSaved, "id");
+        // a PUT replaces the product's data, not its lifecycle: the status only changes through activate/deactivate
+        BeanUtils.copyProperties(productToMerge, productSaved, "id", "status");
         productRepository.save(productSaved);
         return mapper.toDtoResponse(productSaved);
     }
@@ -107,13 +108,28 @@ public class ProductService {
         return mapper.toDtoResponse(product);
     }
 
-    @Caching(evict = {
+    /** Takes the product off sale. Idempotent: deactivating an INACTIVE product changes nothing. */
+    @Caching(put = @CachePut(cacheNames = ADMIN_BY_ID, key = "#id"), evict = {
         @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS}),
-        @CacheEvict(cacheNames = {ADMIN_BY_ID, CATALOG_BY_ID}, key = "#id")
+        @CacheEvict(cacheNames = CATALOG_BY_ID, key = "#id")
     })
-    public void delete(String id) {
-        this.getProductFromRepositoryOrThrowNotFoundException(id);
-        productRepository.deleteById(id);
+    public ProductResponseDTO deactivate(String id) {
+        Product product = getProductFromRepositoryOrThrowNotFoundException(id);
+        product.deactivate();
+        productRepository.save(product);
+        return mapper.toDtoResponse(product);
+    }
+
+    /** Puts the product back on sale. Idempotent: activating an ACTIVE product changes nothing. */
+    @Caching(put = @CachePut(cacheNames = ADMIN_BY_ID, key = "#id"), evict = {
+        @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS}),
+        @CacheEvict(cacheNames = CATALOG_BY_ID, key = "#id")
+    })
+    public ProductResponseDTO activate(String id) {
+        Product product = getProductFromRepositoryOrThrowNotFoundException(id);
+        product.activate();
+        productRepository.save(product);
+        return mapper.toDtoResponse(product);
     }
 
     private Product getProductFromRepositoryOrThrowNotFoundException(String id) {

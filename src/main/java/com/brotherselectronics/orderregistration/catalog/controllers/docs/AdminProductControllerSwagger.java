@@ -61,8 +61,15 @@ public interface AdminProductControllerSwagger {
     ResponseEntity<ProductResponseDTO> patchUpdate(@RequestBody ProductRequestDTO dto,
                                                    @PathVariable String id);
 
-    @DeleteMapping("/{id}")
-    @ResponseStatus(NO_CONTENT)
-    @Operation(summary = "Delete a product")
-    ResponseEntity<Void> delete(@PathVariable String id);
+    @PostMapping("/{id}/deactivate")
+    @ResponseStatus(OK)
+    @Operation(summary = "Deactivate a product", description = "Takes it out of the catalog and of new orders. "
+            + "Idempotent: deactivating an inactive product changes nothing.")
+    ResponseEntity<ProductResponseDTO> deactivate(@PathVariable String id);
+
+    @PostMapping("/{id}/activate")
+    @ResponseStatus(OK)
+    @Operation(summary = "Activate a product", description = "Puts it back in the catalog. "
+            + "Idempotent: activating an active product changes nothing.")
+    ResponseEntity<ProductResponseDTO> activate(@PathVariable String id);
 }
