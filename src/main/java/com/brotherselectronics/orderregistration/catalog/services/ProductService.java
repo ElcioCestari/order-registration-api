@@ -1,6 +1,7 @@
 package com.brotherselectronics.orderregistration.catalog.services;
 
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus;
 import com.brotherselectronics.orderregistration.catalog.dtos.CatalogProductResponseDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
@@ -19,10 +20,13 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
+
 /**
  * Products for both audiences: the ADMIN management view ({@link ProductResponseDTO}, with the cost price)
  * and the catalog every profile reads ({@link CatalogProductResponseDTO}, without it). Each view has its own
  * caches, so a cached admin response is never served by the catalog; every write evicts both.
+ * The catalog only shows ACTIVE products; the admin view shows every product, optionally filtered by status.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,39 +41,47 @@ public class ProductService {
     private final ProductMapper mapper;
     private final ProductRepository productRepository;
 
-    // Catalog (every profile)
+    // Catalog (every profile): ACTIVE products only
 
     @Cacheable(CATALOG_LISTS)
     public Page<CatalogProductResponseDTO> findCatalog(final Integer page, final Integer size, final String... sort) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(sort));
-        Page<Product> productPage = productRepository.findAll(pageable);
+        Page<Product> productPage = productRepository.findAllByStatus(ACTIVE, pageable);
         return new PageImpl<>(mapper.toCatalogResponseList(productPage.toList()), pageable,
                 productPage.getTotalElements());
     }
 
     @Cacheable(CATALOG_LISTS)
     public List<CatalogProductResponseDTO> findCatalog() {
-        return mapper.toCatalogResponseList(productRepository.findAll());
+        return mapper.toCatalogResponseList(productRepository.findAllByStatus(ACTIVE));
     }
 
     @Cacheable(cacheNames = CATALOG_BY_ID, key = "#id")
     public CatalogProductResponseDTO findCatalogById(String id) {
-        return mapper.toCatalogResponse(getProductFromRepositoryOrThrowNotFoundException(id));
+        // an inactive product is not for sale, so for the catalog it does not exist
+        return productRepository.findByIdAndStatus(id, ACTIVE)
+                .map(mapper::toCatalogResponse)
+                .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
     }
 
-    // Management (ADMIN)
+    // Management (ADMIN): every product; a null status means no filter
 
     @Cacheable(ADMIN_LISTS)
-    public Page<ProductResponseDTO> findAll(final Integer page, final Integer size, final String... sort) {
+    public Page<ProductResponseDTO> findAll(final Integer page, final Integer size, final ProductStatus status,
+                                            final String... sort) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(sort));
-        Page<Product> productPage = productRepository.findAll(pageable);
+        Page<Product> productPage = status == null
+                ? productRepository.findAll(pageable)
+                : productRepository.findAllByStatus(status, pageable);
         return new PageImpl<>(mapper.toDtoResponseList(productPage.toList()), pageable,
                 productPage.getTotalElements());
     }
 
     @Cacheable(ADMIN_LISTS)
-    public List<ProductResponseDTO> findAll() {
-        return mapper.toDtoResponseList(productRepository.findAll());
+    public List<ProductResponseDTO> findAll(final ProductStatus status) {
+        return mapper.toDtoResponseList(status == null
+                ? productRepository.findAll()
+                : productRepository.findAllByStatus(status));
     }
 
     @Cacheable(cacheNames = ADMIN_BY_ID, key = "#id")
@@ -91,7 +103,8 @@ public class ProductService {
     public ProductResponseDTO update(ProductRequestDTO dto, String id) {
         Product productSaved = this.getProductFromRepositoryOrThrowNotFoundException(id);
         Product productToMerge = mapper.toEntity(dto);
-        BeanUtils.copyProperties(productToMerge, productSaved, "id");
+        // a PUT replaces the product's data, not its lifecycle: the status only changes through activate/deactivate
+        BeanUtils.copyProperties(productToMerge, productSaved, "id", "status");
         productRepository.save(productSaved);
         return mapper.toDtoResponse(productSaved);
     }
@@ -107,13 +120,28 @@ public class ProductService {
         return mapper.toDtoResponse(product);
     }
 
-    @Caching(evict = {
+    /** Takes the product off sale. Idempotent: deactivating an INACTIVE product changes nothing. */
+    @Caching(put = @CachePut(cacheNames = ADMIN_BY_ID, key = "#id"), evict = {
         @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS}),
-        @CacheEvict(cacheNames = {ADMIN_BY_ID, CATALOG_BY_ID}, key = "#id")
+        @CacheEvict(cacheNames = CATALOG_BY_ID, key = "#id")
     })
-    public void delete(String id) {
-        this.getProductFromRepositoryOrThrowNotFoundException(id);
-        productRepository.deleteById(id);
+    public ProductResponseDTO deactivate(String id) {
+        Product product = getProductFromRepositoryOrThrowNotFoundException(id);
+        product.deactivate();
+        productRepository.save(product);
+        return mapper.toDtoResponse(product);
+    }
+
+    /** Puts the product back on sale. Idempotent: activating an ACTIVE product changes nothing. */
+    @Caching(put = @CachePut(cacheNames = ADMIN_BY_ID, key = "#id"), evict = {
+        @CacheEvict(allEntries = true, cacheNames = {ADMIN_LISTS, CATALOG_LISTS}),
+        @CacheEvict(cacheNames = CATALOG_BY_ID, key = "#id")
+    })
+    public ProductResponseDTO activate(String id) {
+        Product product = getProductFromRepositoryOrThrowNotFoundException(id);
+        product.activate();
+        productRepository.save(product);
+        return mapper.toDtoResponse(product);
     }
 
     private Product getProductFromRepositoryOrThrowNotFoundException(String id) {

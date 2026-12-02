@@ -1,8 +1,10 @@
 package com.brotherselectronics.orderregistration.catalog.controllers.docs;
 
+import com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +36,9 @@ public interface AdminProductControllerSwagger {
                                                      @Valid
                                                      @Min(0)
                                                      int page,
+                                                     @RequestParam(required = false)
+                                                     @Parameter(description = "ACTIVE or INACTIVE; omit for all")
+                                                     ProductStatus status,
                                                      @RequestParam(required = false, defaultValue = "name")
                                                      @Valid
                                                      @NotNull
@@ -42,7 +47,9 @@ public interface AdminProductControllerSwagger {
     @GetMapping("all")
     @ResponseStatus(OK)
     @Operation(summary = "Get all products")
-    ResponseEntity<List<ProductResponseDTO>> findAll();
+    ResponseEntity<List<ProductResponseDTO>> findAll(@RequestParam(required = false)
+                                                     @Parameter(description = "ACTIVE or INACTIVE; omit for all")
+                                                     ProductStatus status);
 
     @PostMapping
     @ResponseStatus(CREATED)
@@ -61,8 +68,15 @@ public interface AdminProductControllerSwagger {
     ResponseEntity<ProductResponseDTO> patchUpdate(@RequestBody ProductRequestDTO dto,
                                                    @PathVariable String id);
 
-    @DeleteMapping("/{id}")
-    @ResponseStatus(NO_CONTENT)
-    @Operation(summary = "Delete a product")
-    ResponseEntity<Void> delete(@PathVariable String id);
+    @PostMapping("/{id}/deactivate")
+    @ResponseStatus(OK)
+    @Operation(summary = "Deactivate a product", description = "Takes it out of the catalog and of new orders. "
+            + "Idempotent: deactivating an inactive product changes nothing.")
+    ResponseEntity<ProductResponseDTO> deactivate(@PathVariable String id);
+
+    @PostMapping("/{id}/activate")
+    @ResponseStatus(OK)
+    @Operation(summary = "Activate a product", description = "Puts it back in the catalog. "
+            + "Idempotent: activating an active product changes nothing.")
+    ResponseEntity<ProductResponseDTO> activate(@PathVariable String id);
 }

@@ -2,6 +2,7 @@ package com.brotherselectronics.orderregistration.catalog.controllers;
 
 
 import com.brotherselectronics.orderregistration.catalog.controllers.docs.AdminProductControllerSwagger;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import com.brotherselectronics.orderregistration.catalog.services.ProductService;
@@ -17,11 +18,13 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 import static org.springframework.http.HttpStatus.CREATED;
-import static org.springframework.http.HttpStatus.NO_CONTENT;
 import static org.springframework.http.ResponseEntity.ok;
 import static org.springframework.http.ResponseEntity.status;
 
-/** Product management, ADMIN only (see SecurityConfig). Responses include the cost price. */
+/**
+ * Product management, ADMIN only (see SecurityConfig). Responses include the cost price and the status.
+ * There is no DELETE: a product is deactivated, never removed, so past orders keep pointing at it.
+ */
 @RestController
 @RequestMapping("/admin/products")
 @RequiredArgsConstructor
@@ -41,15 +44,16 @@ public class AdminProductController implements AdminProductControllerSwagger {
                                                             @RequestParam(required = false, defaultValue = "0")
                                                             @Valid
                                                             @Min(0) int page,
+                                                            @RequestParam(required = false) ProductStatus status,
                                                             @RequestParam(required = false, defaultValue = "name")
                                                             @Valid
                                                             @NotNull String[] sort) {
-        return ok(service.findAll(page, size, sort));
+        return ok(service.findAll(page, size, status, sort));
     }
 
     @GetMapping("all")
-    public ResponseEntity<List<ProductResponseDTO>> findAll() {
-        return ok(service.findAll());
+    public ResponseEntity<List<ProductResponseDTO>> findAll(@RequestParam(required = false) ProductStatus status) {
+        return ok(service.findAll(status));
     }
 
     @PostMapping
@@ -69,10 +73,14 @@ public class AdminProductController implements AdminProductControllerSwagger {
         return ok(service.patch(dto, id));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
-        service.delete(id);
-        return status(NO_CONTENT).build();
+    @PostMapping("/{id}/deactivate")
+    public ResponseEntity<ProductResponseDTO> deactivate(@PathVariable String id) {
+        return ok(service.deactivate(id));
+    }
+
+    @PostMapping("/{id}/activate")
+    public ResponseEntity<ProductResponseDTO> activate(@PathVariable String id) {
+        return ok(service.activate(id));
     }
 
 }

@@ -17,6 +17,8 @@ import jakarta.validation.ConstraintViolationException;
 import java.math.BigDecimal;
 import java.util.List;
 
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.INACTIVE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.data.domain.Sort.by;
@@ -85,6 +87,21 @@ class ProductRepositoryTest {
         Page<Product> all = repository.findAll(pageable);
         assertThat(all.getContent()).hasSize(1);
         assertThat(all.getTotalElements()).isEqualTo(3);
+    }
+
+    @Test
+    void findByStatus_whenOneProductIsInactive_thenOnlyItsStatusFindsIt() {
+        var inactive = new ProductFaker().getEntity();
+        inactive.deactivate();
+        String id = repository.save(inactive).getId();
+
+        assertThat(repository.findAllByStatus(ACTIVE)).hasSize(3);
+        assertThat(repository.findAllByStatus(INACTIVE)).extracting(Product::getId).containsExactly(id);
+        assertThat(repository.findAllByStatus(ACTIVE, PageRequest.of(0, 10)).getTotalElements()).isEqualTo(3);
+        assertThat(repository.findByIdAndStatus(id, ACTIVE)).isEmpty();
+        assertThat(repository.findByIdAndStatus(id, INACTIVE)).isPresent();
+        assertThat(repository.existsByIdAndStatus(id, ACTIVE)).isFalse();
+        assertThat(repository.existsByIdAndStatus(id, INACTIVE)).isTrue();
     }
 
     @Test

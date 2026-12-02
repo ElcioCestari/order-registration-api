@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -20,14 +21,15 @@ class ProductCatalogServiceTest {
     private ProductCatalogService service;
 
     @Test
-    void exists_whenRepositoryHasTheIdThenReturnTrue() {
-        when(repository.existsById("some-id")).thenReturn(true);
-        assertThat(service.exists("some-id")).isTrue();
+    void isActive_whenTheProductIsActiveThenReturnTrue() {
+        when(repository.existsByIdAndStatus("some-id", ACTIVE)).thenReturn(true);
+        assertThat(service.isActive("some-id")).isTrue();
     }
 
+    /** Unknown and inactive ids look the same to the repository query: no ACTIVE product with that id. */
     @Test
-    void exists_whenRepositoryDoesNotHaveTheIdThenReturnFalse() {
-        when(repository.existsById("some-id")).thenReturn(false);
-        assertThat(service.exists("some-id")).isFalse();
+    void isActive_whenTheProductIsUnknownOrInactiveThenReturnFalse() {
+        when(repository.existsByIdAndStatus("some-id", ACTIVE)).thenReturn(false);
+        assertThat(service.isActive("some-id")).isFalse();
     }
 }

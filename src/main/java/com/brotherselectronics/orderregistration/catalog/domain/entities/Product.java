@@ -39,4 +39,17 @@ public class Product extends BaseEntityImp {
 
     @NotNull
     private Stock stock;
+
+    /** A new product is for sale; only activate/deactivate change it, never a PUT or PATCH. */
+    @NotNull
+    @Builder.Default
+    private ProductStatus status = ProductStatus.ACTIVE;
+
+    public void activate() {
+        this.status = ProductStatus.ACTIVE;
+    }
+
+    public void deactivate() {
+        this.status = ProductStatus.INACTIVE;
+    }
 }

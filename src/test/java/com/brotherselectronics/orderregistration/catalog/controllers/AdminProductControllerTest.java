@@ -19,6 +19,10 @@ import static com.brotherselectronics.orderregistration.testsutils.JsonUtils.*;
 import static java.util.Arrays.stream;
 import static java.util.UUID.randomUUID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -54,6 +58,7 @@ class AdminProductControllerTest {
                         .content(reqBody))
                 .andDo(print())
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andReturn().getResponse().getContentAsString();
 
         product = convertJsonToObject(response, ProductResponseDTO.class);
@@ -219,16 +224,80 @@ class AdminProductControllerTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(put(PATH + "/" + product.getId()).contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(MockMvcRequestBuilders.delete(PATH + "/" + product.getId()))
+        mockMvc.perform(post(PATH + "/" + product.getId() + "/deactivate"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(PATH + "/" + product.getId() + "/activate"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     @WithMockUser(authorities = {"ADMIN"})
     @Order(50)
-    void delete() throws Exception {
+    void deactivate_isIdempotent() throws Exception {
+        for (int call = 0; call < 2; call++) {
+            mockMvc.perform(post(PATH + "/" + product.getId() + "/deactivate"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("INACTIVE"));
+        }
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(51)
+    void findAll_whenFilteredByStatus_thenReturnsOnlyThatStatus() throws Exception {
+        mockMvc.perform(get(PATH).param("status", "INACTIVE").param("size", "1000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].status", everyItem(is("INACTIVE"))))
+                .andExpect(jsonPath("$.content[*].id", hasItem(product.getId())));
+        mockMvc.perform(get(PATH + "/all").param("status", "ACTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].status", everyItem(is("ACTIVE"))))
+                .andExpect(jsonPath("$[*].id", not(hasItem(product.getId()))));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(51)
+    void findAll_whenStatusIsUnknown_thenReturnBadRequest() throws Exception {
+        mockMvc.perform(get(PATH).param("status", "DELETED"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(51)
+    void update_whenProductIsInactive_thenKeepsItInactive() throws Exception {
+        String reqBody = convertObjectToString(buildObjectOfAnyType(ProductRequestDTO.class));
+        mockMvc.perform(put(PATH + "/" + product.getId()).contentType(APPLICATION_JSON).content(reqBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INACTIVE"));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(52)
+    void activate_isIdempotent() throws Exception {
+        for (int call = 0; call < 2; call++) {
+            mockMvc.perform(post(PATH + "/" + product.getId() + "/activate"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("ACTIVE"));
+        }
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(53)
+    void activate_whenProductDoesNotExist_thenReturnNotFound() throws Exception {
+        mockMvc.perform(post(PATH + "/does-not-exist/activate"))
+                .andExpect(status().isNotFound());
+    }
+
+    /** A product is never removed: the DELETE route is gone. */
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(60)
+    void delete_isNotSupported() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.delete(PATH + "/" + product.getId()))
-                .andDo(print())
-                .andExpect(status().isNoContent());
+                .andExpect(status().isMethodNotAllowed());
     }
 }

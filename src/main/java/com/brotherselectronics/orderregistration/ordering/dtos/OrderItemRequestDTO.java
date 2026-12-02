@@ -1,7 +1,7 @@
 package com.brotherselectronics.orderregistration.ordering.dtos;
 
 
-import com.brotherselectronics.orderregistration.ordering.constraints.ExistingProduct;
+import com.brotherselectronics.orderregistration.ordering.constraints.ActiveProduct;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,7 +17,7 @@ import jakarta.validation.constraints.NotNull;
 public class OrderItemRequestDTO {
 
     @NotEmpty
-    @ExistingProduct
+    @ActiveProduct
     private String productId;
 
     @NotNull

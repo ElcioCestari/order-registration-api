@@ -71,6 +71,32 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$[*].unitPurchasePrice").isEmpty());
     }
 
+    @Test
+    @WithMockUser(authorities = {"CUSTOMER"})
+    void inactiveProduct_isNotInTheCatalog() throws Exception {
+        Product inactive = new ProductFaker().getEntity();
+        inactive.deactivate();
+        inactive = repository.save(inactive);
+        String byId = "$[?(@.id == '%s')]".formatted(inactive.getId());
+
+        mockMvc.perform(get(PATH + "/" + inactive.getId()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(PATH).param("size", "1000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content" + byId.substring(1)).isEmpty());
+        mockMvc.perform(get(PATH + "/all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(byId).isEmpty());
+    }
+
+    @Test
+    @WithMockUser(authorities = {"CUSTOMER"})
+    void findById_hidesTheStatus() throws Exception {
+        mockMvc.perform(get(PATH + "/" + product.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").doesNotExist());
+    }
+
     /** The admin and catalog views are cached apart, so a cached admin response never reaches the catalog. */
     @Test
     void findById_afterTheAdminViewWasCached_stillHidesTheCost() throws Exception {

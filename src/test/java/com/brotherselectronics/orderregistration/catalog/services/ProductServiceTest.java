@@ -25,7 +25,10 @@ import java.util.Optional;
 
 import static java.lang.String.valueOf;
 import static java.util.Optional.ofNullable;
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
+import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.INACTIVE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -55,13 +58,13 @@ class ProductServiceTest {
     @Test
     void findAll_whenHasDataThenReturnNotEmptyList() {
         when(repository.findAll()).thenReturn((List<Product>) fake.getEntityCollection());
-        assertThat(service.findAll()).isNotEmpty();
+        assertThat(service.findAll(null)).isNotEmpty();
     }
 
     @Test
     void findAll_whenHasNotDataThenReturnEmptyList() {
         when(repository.findAll()).thenReturn((List<Product>) fake.getEmptyEntityCollection());
-        assertThat(service.findAll()).isEmpty();
+        assertThat(service.findAll(null)).isEmpty();
     }
 
     @Test
@@ -71,7 +74,7 @@ class ProductServiceTest {
         when(repository.findAll(pageable))
                 .thenReturn(new PageImpl<>((List<Product>) fake.getEmptyEntityCollection()));
 
-        assertThat(service.findAll(1, 2, "name")).isEmpty();
+        assertThat(service.findAll(1, 2, null, "name")).isEmpty();
     }
 
     @Test
@@ -82,9 +85,35 @@ class ProductServiceTest {
         Page<ProductResponseDTO> all = service.findAll(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
+                null,
                 valueOf(pageable.getSort()));
 
         assertThat(all).isNotEmpty();
+    }
+
+    @Test
+    void findAll_whenStatusIsGivenThenFiltersByIt() {
+        when(repository.findAllByStatus(INACTIVE)).thenReturn(List.of(fake.getEntity()));
+
+        assertThat(service.findAll(INACTIVE)).hasSize(1);
+        verify(repository).findAllByStatus(INACTIVE);
+    }
+
+    @Test
+    void findCatalog_readsOnlyActiveProducts() {
+        when(repository.findAllByStatus(ACTIVE)).thenReturn(List.of(fake.getEntity()));
+
+        assertThat(service.findCatalog()).hasSize(1);
+        verify(repository).findAllByStatus(ACTIVE);
+    }
+
+    @Test
+    void findCatalogById_whenProductIsNotActiveThenThrowNotFound() {
+        when(repository.findByIdAndStatus("fakeId", ACTIVE)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findCatalogById("fakeId"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Product not found with id: fakeId");
     }
 
     @Test
@@ -174,21 +203,76 @@ class ProductServiceTest {
     }
 
     @Test
-    void delete_whenSuccessful() {
-        String fakeId = "fakeId";
-        when(repository.findById(fakeId)).thenReturn(ofNullable(fake.getEntity()));
-        assertDoesNotThrow(() -> service.delete(fakeId));
+    void save_whenSuccessfulThenTheNewProductIsActive() {
+        var response = service.save(fake.getRequestDTO());
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(ACTIVE);
+        assertThat(response.getStatus()).isEqualTo(ACTIVE);
     }
 
     @Test
-    void delete_whenFail() {
-        String fakeId = "fakeId";
-        when(repository.findById(fakeId)).thenReturn(Optional.empty());
-        try {
-            service.delete(fakeId);
-            fail(FAIL_MSG);
-        } catch (NotFoundException e) {
-            assertEquals(e.getMessage(), "Product not found with id: " + fakeId);
-        }
+    void update_whenProductIsInactiveThenKeepsItInactive() {
+        var existing = fake.getEntity();
+        existing.deactivate();
+        when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
+
+        service.update(fake.getRequestDTO(), "fakeId");
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(INACTIVE);
+    }
+
+    @Test
+    void deactivate_whenActiveThenSavesItInactive() {
+        when(repository.findById("fakeId")).thenReturn(ofNullable(fake.getEntity()));
+
+        var response = service.deactivate("fakeId");
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(INACTIVE);
+        assertThat(response.getStatus()).isEqualTo(INACTIVE);
+    }
+
+    @Test
+    void deactivate_whenAlreadyInactiveThenStaysInactive() {
+        var existing = fake.getEntity();
+        existing.deactivate();
+        when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
+
+        assertThat(service.deactivate("fakeId").getStatus()).isEqualTo(INACTIVE);
+    }
+
+    @Test
+    void activate_whenInactiveThenSavesItActive() {
+        var existing = fake.getEntity();
+        existing.deactivate();
+        when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
+
+        var response = service.activate("fakeId");
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(ACTIVE);
+        assertThat(response.getStatus()).isEqualTo(ACTIVE);
+    }
+
+    @Test
+    void activate_whenAlreadyActiveThenStaysActive() {
+        when(repository.findById("fakeId")).thenReturn(ofNullable(fake.getEntity()));
+
+        assertThat(service.activate("fakeId").getStatus()).isEqualTo(ACTIVE);
+    }
+
+    @Test
+    void deactivate_whenNotFoundThenThrowNotFound() {
+        when(repository.findById("fakeId")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deactivate("fakeId"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Product not found with id: fakeId");
     }
 }

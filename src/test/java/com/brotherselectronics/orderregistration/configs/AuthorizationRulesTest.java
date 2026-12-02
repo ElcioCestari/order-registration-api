@@ -99,8 +99,12 @@ class AuthorizationRulesTest {
             PUT,    /admin/products/some-id, CUSTOMER,  403
             PATCH,  /admin/products/some-id, ADMIN,     allowed
             PATCH,  /admin/products/some-id, CUSTOMER,  403
-            DELETE, /admin/products/some-id, ADMIN,     allowed
-            DELETE, /admin/products/some-id, CUSTOMER,  403
+            POST,   /admin/products/some-id/deactivate, ADMIN,    allowed
+            POST,   /admin/products/some-id/deactivate, CUSTOMER, 403
+            POST,   /admin/products/some-id/activate,   ADMIN,    allowed
+            POST,   /admin/products/some-id/activate,   CUSTOMER, 403
+            # No DELETE: a product is deactivated, never removed
+            DELETE, /admin/products/some-id, ADMIN,     405
             GET,    /categories,             CUSTOMER,  allowed
             GET,    /categories/ELETRONIC,   CUSTOMER,  allowed
             GET,    /categories,             ANONYMOUS, 401
