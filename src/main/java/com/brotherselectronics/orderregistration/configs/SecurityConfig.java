@@ -50,6 +50,9 @@ public class SecurityConfig {
                         .requestMatchers("/admin/products", "/admin/products/**").hasAuthority(ADMIN.name())
                         .requestMatchers(GET, "/categories", "/categories/**").hasAnyAuthority(ANY_PROFILE)
 
+                        // Inventory: stock is managed by the ADMIN only
+                        .requestMatchers("/admin/inventory", "/admin/inventory/**").hasAuthority(ADMIN.name())
+
                         // Ordering: ADMIN only until orders belong to their customer (own orders, server-side
                         // prices); then CUSTOMER gets POST /orders and read access to its own orders.
                         .requestMatchers("/orders", "/orders/**").hasAuthority(ADMIN.name())
