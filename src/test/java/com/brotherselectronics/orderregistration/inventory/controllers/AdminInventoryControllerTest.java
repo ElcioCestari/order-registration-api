@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.Collections;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -111,6 +113,28 @@ class AdminInventoryControllerTest {
                 .andExpect(status().isNotFound());
 
         assertThat(mongoTemplate.findById("does-not-exist", InventoryItem.class)).isNull();
+    }
+
+    @Test
+    void findByProductIds_returnsOneEntryPerIdInRequestOrder() throws Exception {
+        mongoTemplate.save(new InventoryItem(productId, 5, 2, 3));
+
+        mockMvc.perform(get(PATH.substring(0, PATH.length() - 1)).param("productIds", "never-stocked," + productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].productId").value("never-stocked"))
+                .andExpect(jsonPath("$[0].available").value(0))
+                .andExpect(jsonPath("$[1].productId").value(productId))
+                .andExpect(jsonPath("$[1].available").value(3));
+    }
+
+    @Test
+    void findByProductIds_whenNoIdsOrTooMany_thenBadRequest() throws Exception {
+        String root = PATH.substring(0, PATH.length() - 1);
+        mockMvc.perform(get(root)).andExpect(status().isBadRequest());
+        mockMvc.perform(get(root).param("productIds", "")).andExpect(status().isBadRequest());
+        String tooMany = String.join(",", Collections.nCopies(101, "id"));
+        mockMvc.perform(get(root).param("productIds", tooMany)).andExpect(status().isBadRequest());
     }
 
     @ParameterizedTest

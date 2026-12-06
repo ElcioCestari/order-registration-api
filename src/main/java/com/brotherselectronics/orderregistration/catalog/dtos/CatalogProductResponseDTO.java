@@ -1,7 +1,6 @@
 package com.brotherselectronics.orderregistration.catalog.dtos;
 
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;
-import com.brotherselectronics.orderregistration.catalog.domain.entities.Stock;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,7 +22,5 @@ public class CatalogProductResponseDTO implements Serializable {
     private String name;
     private String description;
     private String unitPurchaseSale;
-    private boolean haveInStock;
     private Category category;
-    private Stock stock;
 }

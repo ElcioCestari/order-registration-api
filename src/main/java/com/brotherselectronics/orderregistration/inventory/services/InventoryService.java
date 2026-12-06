@@ -9,6 +9,11 @@ import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundExcep
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 /** Reads and adjusts the stock of a product; the queries live in {@link InventoryRepository}. */
 @Service
 @RequiredArgsConstructor
@@ -21,6 +26,19 @@ public class InventoryService {
         requireProduct(productId);
         InventoryItem item = repository.findById(productId).orElseGet(() -> InventoryItem.empty(productId));
         return InventoryResponseDTO.from(item);
+    }
+
+    /**
+     * Stock of several products in one call (the admin product list asks for one page at a time). One entry per
+     * requested id, in the request order; an id without stock, or without a product, answers 0/0/0.
+     */
+    public List<InventoryResponseDTO> findByProductIds(List<String> productIds) {
+        Map<String, InventoryItem> stocked = repository.findAllById(productIds).stream()
+                .collect(Collectors.toMap(InventoryItem::getProductId, Function.identity()));
+        return productIds.stream()
+                .map(id -> stocked.getOrDefault(id, InventoryItem.empty(id)))
+                .map(InventoryResponseDTO::from)
+                .toList();
     }
 
     /** Sets the physical quantity; 409 when it would fall below what is reserved for orders. */

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 
+/** A product for sale. Its stock lives in the inventory module, keyed by the product id. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -32,13 +33,7 @@ public class Product extends BaseEntityImp {
     private BigDecimal unitPurchaseSale;
 
     @NotNull
-    private boolean haveInStock;
-
-    @NotNull
     private Category category;
-
-    @NotNull
-    private Stock stock;
 
     /** A new product is for sale; only activate/deactivate change it, never a PUT or PATCH. */
     @NotNull
