@@ -113,6 +113,8 @@ class AuthorizationRulesTest {
             GET,    /categories,             ANONYMOUS, 401
             POST,   /categories,             ADMIN,     403
             # Inventory: ADMIN only
+            GET,    /admin/inventory?productIds=a, ADMIN,    allowed
+            GET,    /admin/inventory?productIds=a, CUSTOMER, 403
             GET,    /admin/inventory/some-id, ADMIN,    allowed
             GET,    /admin/inventory/some-id, CUSTOMER, 403
             GET,    /admin/inventory/some-id, ANONYMOUS, 401
