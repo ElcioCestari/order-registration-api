@@ -29,7 +29,6 @@ class ProductMapperTest {
         Product target = Product.builder()
                 .unitPurchaseSale(BigDecimal.ONE)
                 .unitPurchasePrice(BigDecimal.TEN)
-                .haveInStock(true)
                 .description("anything")
                 .name("any name")
                 .build();
@@ -52,6 +51,6 @@ class ProductMapperTest {
         assertThat(dto.getId()).isEqualTo("p1");
         assertThat(dto.getName()).isEqualTo("phone");
         assertThat(dto.getUnitPurchaseSale()).isEqualTo("1100.00");
-        assertThat(dto).hasNoNullFieldsOrPropertiesExcept("description", "category", "stock");
+        assertThat(dto).hasNoNullFieldsOrPropertiesExcept("description", "category");
     }
 }

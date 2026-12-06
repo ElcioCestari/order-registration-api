@@ -79,18 +79,20 @@ class AdminProductControllerTest {
                 .andExpect(status().is4xxClientError());
     }
 
+    /** Stock lives in the inventory module: an old client that still sends it is ignored, not refused. */
     @Test
     @WithMockUser(authorities = {"ADMIN"})
     @Order(12)
-    void save_whenOptionalPrimitiveFieldsAreOmitted_thenReturnCreated() throws Exception {
+    void save_whenAnOldClientSendsStock_thenItIsIgnored() throws Exception {
         String reqBody = """
-                {"name":"mouse","description":"usb mouse","unitPurchasePrice":10,"unitPurchaseSale":12,
-                 "category":"ELETRONIC","stock":{"quantity":5}}""";
+                {"name":"mouse","unitPurchaseSale":12,"category":"ELETRONIC",
+                 "haveInStock":true,"stock":{"quantity":5}}""";
         mockMvc.perform(post(PATH)
                         .contentType(APPLICATION_JSON)
                         .content(reqBody))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.haveInStock").value(false));
+                .andExpect(jsonPath("$.haveInStock").doesNotExist())
+                .andExpect(jsonPath("$.stock").doesNotExist());
     }
 
     @Test
@@ -98,7 +100,7 @@ class AdminProductControllerTest {
     @Order(12)
     void save_whenCostAndDescriptionAreOmitted_thenReturnCreated() throws Exception {
         String reqBody = """
-                {"name":"cable","unitPurchaseSale":5.90,"category":"ELETRONIC","stock":{"quantity":5}}""";
+                {"name":"cable","unitPurchaseSale":5.90,"category":"ELETRONIC"}""";
         mockMvc.perform(post(PATH)
                         .contentType(APPLICATION_JSON)
                         .content(reqBody))
@@ -115,7 +117,7 @@ class AdminProductControllerTest {
     @Order(12)
     void save_whenSalePriceIsMissingOrNotPositive_thenReturnBadRequest(String salePrice) throws Exception {
         String reqBody = """
-                {"name":"cable","unitPurchasePrice":3,"category":"ELETRONIC","stock":{"quantity":5}%s}"""
+                {"name":"cable","unitPurchasePrice":3,"category":"ELETRONIC"%s}"""
                 .formatted(salePrice);
         mockMvc.perform(post(PATH)
                         .contentType(APPLICATION_JSON)

@@ -112,7 +112,7 @@ class ProductControllerTest {
     @Test
     @WithMockUser(authorities = {"ADMIN"})
     void writes_areDeniedEvenToAdmin() throws Exception {
-        String body = "{\"name\":\"x\",\"unitPurchaseSale\":1,\"category\":\"ELETRONIC\",\"stock\":{\"quantity\":1}}";
+        String body = "{\"name\":\"x\",\"unitPurchaseSale\":1,\"category\":\"ELETRONIC\"}";
         mockMvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put(PATH + "/" + product.getId()).contentType(APPLICATION_JSON).content(body))

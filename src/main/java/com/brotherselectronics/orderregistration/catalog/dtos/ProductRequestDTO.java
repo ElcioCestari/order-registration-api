@@ -1,6 +1,5 @@
 package com.brotherselectronics.orderregistration.catalog.dtos;
 
-import com.brotherselectronics.orderregistration.catalog.domain.entities.Stock;
 import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -36,13 +35,8 @@ public class ProductRequestDTO {
     @DecimalMax(value = "9999.99")
     private BigDecimal unitPurchaseSale;
 
-    private boolean haveInStock;
-
     @NotNull
     private Category category;
-
-    @NotNull
-    private Stock stock;
 
     private LocalDateTime registrationTime;
 }

@@ -173,7 +173,7 @@ class ProductServiceTest {
         existing.setId("fakeId");
         var request = fake.getRequestDTO();
         request.setDescription(null);
-        request.setHaveInStock(!existing.isHaveInStock());
+        request.setName("renamed");
         when(repository.findById("fakeId")).thenReturn(ofNullable(existing));
 
         service.update(request, "fakeId");
@@ -181,7 +181,7 @@ class ProductServiceTest {
         ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getId()).isEqualTo("fakeId");
-        assertThat(saved.getValue().isHaveInStock()).isEqualTo(request.isHaveInStock());
+        assertThat(saved.getValue().getName()).isEqualTo("renamed");
         // PUT replaces the product: a field missing from the request is cleared, not kept
         assertThat(saved.getValue().getDescription()).isNull();
     }
