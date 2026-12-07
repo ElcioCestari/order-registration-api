@@ -7,5 +7,7 @@ public enum ReservationStatus {
     /** Every item is held and waits for payment. */
     RESERVED,
     /** An item lacked stock; whatever was held went back. Final. */
-    FAILED
+    FAILED,
+    /** Given back before payment (refused, cancelled or expired). Final. */
+    RELEASED
 }

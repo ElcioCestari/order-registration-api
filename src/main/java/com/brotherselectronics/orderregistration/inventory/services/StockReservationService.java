@@ -8,6 +8,7 @@ import com.brotherselectronics.orderregistration.inventory.domain.entities.Stock
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
+import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RELEASED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVING;
 
@@ -75,6 +77,25 @@ public class StockReservationService implements StockReservations {
         }
         reservations.transition(orderId, RESERVING, RESERVED);
         return new ReservationResult.Reserved();
+    }
+
+    @Override
+    public void release(String orderId) {
+        StockReservation reservation = find(orderId);
+        // only the caller that moves RESERVED -> RELEASED gives the stock back, so it goes back exactly once
+        if (reservations.transition(orderId, RESERVED, RELEASED)) {
+            reservation.getLines().forEach(line -> inventory.unreserve(line.productId(), line.quantity()));
+            return;
+        }
+        if (find(orderId).getStatus() == RESERVING) {
+            throw new ConflictException("The reservation of order %s is still in progress".formatted(orderId));
+        }
+        // FAILED or RELEASED: nothing is held, nothing to do
+    }
+
+    private StockReservation find(String orderId) {
+        return reservations.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("No stock reservation for order " + orderId));
     }
 
     private ReservationResult outcomeOf(String orderId) {

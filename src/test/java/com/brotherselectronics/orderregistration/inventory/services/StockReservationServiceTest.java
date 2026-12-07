@@ -8,6 +8,7 @@ import com.brotherselectronics.orderregistration.inventory.domain.entities.Inven
 import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation;
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
+import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.FAILED;
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RELEASED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -113,6 +115,57 @@ class StockReservationServiceTest {
     void reserve_whenThereAreNoItems_thenRefused() {
         assertThatThrownBy(() -> service.reserve("o1", List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ReservationItem("p1", 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void release_givesTheStockBackOnce() {
+        inventory.setPhysical("p1", 10);
+        service.reserve("o1", List.of(new ReservationItem("p1", 3)));
+
+        service.release("o1");
+        service.release("o1");
+
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 0, 10));
+        assertThat(reservations.findById("o1").orElseThrow().getStatus()).isEqualTo(RELEASED);
+    }
+
+    @Test
+    void release_whenTheReservationFailed_thenNothingChanges() {
+        inventory.setPhysical("p1", 1);
+        service.reserve("o1", List.of(new ReservationItem("p1", 2)));
+
+        service.release("o1");
+
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 1, 0, 1));
+        assertThat(reservations.findById("o1").orElseThrow().getStatus()).isEqualTo(FAILED);
+    }
+
+    @Test
+    void release_whenThereIsNoReservation_thenNotFound() {
+        assertThatThrownBy(() -> service.release("unknown")).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void release_whenManyCallersReleaseTheSameOrder_thenStockGoesBackOnce() throws Exception {
+        inventory.setPhysical("p1", 10);
+        service.reserve("o1", List.of(new ReservationItem("p1", 4)));
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(10)) {
+            List<Future<?>> calls = new ArrayList<>();
+            for (int i = 0; i < 10; i++) {
+                calls.add(pool.submit(() -> {
+                    start.await();
+                    service.release("o1");
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (Future<?> call : calls) {
+                call.get();
+            }
+        }
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 0, 10));
     }
 
     /** The portfolio evidence: 50 orders race for 10 units and exactly 10 win, with no negative stock. */

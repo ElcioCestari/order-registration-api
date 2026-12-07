@@ -14,4 +14,13 @@ public interface StockReservations {
      * changes nothing and answers the first outcome.
      */
     ReservationResult reserve(String orderId, List<ReservationItem> items);
+
+    /**
+     * Gives the held stock back (payment refused, order cancelled, reservation expired). Releasing again, or
+     * releasing a reservation that failed, changes nothing.
+     *
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException no reservation
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.ConflictException still in progress
+     */
+    void release(String orderId);
 }
