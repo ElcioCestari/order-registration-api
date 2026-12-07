@@ -1,6 +1,7 @@
 package com.brotherselectronics.orderregistration.inventory.repositories;
 
 import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem.Fields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -39,14 +40,14 @@ class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
      */
     @Override
     public Optional<InventoryItem> setPhysical(String productId, int physical) {
-        Query query = query(where("_id").is(productId).and("reserved").lte(physical));
+        Query query = query(where(Fields.productId).is(productId).and(Fields.reserved).lte(physical));
         AggregationUpdate update = AggregationUpdate.from(List.of(
                 // stage 1: the new physical; a new document starts with nothing reserved
-                SetOperation.builder().set("physical").toValue(physical)
-                        .and().set("reserved").toValue(ConditionalOperators.ifNull("reserved").then(0)),
+                SetOperation.builder().set(Fields.physical).toValue(physical)
+                        .and().set(Fields.reserved).toValue(ConditionalOperators.ifNull(Fields.reserved).then(0)),
                 // stage 2: sees the values stage 1 wrote, so available always matches them
-                SetOperation.set("available").toValue(ArithmeticOperators.Subtract.valueOf("physical")
-                        .subtract("reserved"))));
+                SetOperation.set(Fields.available).toValue(ArithmeticOperators.Subtract.valueOf(Fields.physical)
+                        .subtract(Fields.reserved))));
         try {
             return Optional.ofNullable(mongoTemplate.findAndModify(query, update,
                     FindAndModifyOptions.options().upsert(true).returnNew(true), InventoryItem.class));
@@ -58,8 +59,8 @@ class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
     @Override
     public boolean reserve(String productId, int quantity) {
         return mongoTemplate.updateFirst(
-                query(where("_id").is(productId).and("available").gte(quantity)),
-                new Update().inc("available", -quantity).inc("reserved", quantity),
+                query(where(Fields.productId).is(productId).and(Fields.available).gte(quantity)),
+                new Update().inc(Fields.available, -quantity).inc(Fields.reserved, quantity),
                 InventoryItem.class).getModifiedCount() == 1;
     }
 
@@ -67,16 +68,16 @@ class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
     public void unreserve(String productId, int quantity) {
         // the filter keeps reserved from going negative if a bug ever gave back more than was held
         mongoTemplate.updateFirst(
-                query(where("_id").is(productId).and("reserved").gte(quantity)),
-                new Update().inc("reserved", -quantity).inc("available", quantity),
+                query(where(Fields.productId).is(productId).and(Fields.reserved).gte(quantity)),
+                new Update().inc(Fields.reserved, -quantity).inc(Fields.available, quantity),
                 InventoryItem.class);
     }
 
     @Override
     public void consume(String productId, int quantity) {
         mongoTemplate.updateFirst(
-                query(where("_id").is(productId).and("reserved").gte(quantity)),
-                new Update().inc("reserved", -quantity).inc("physical", -quantity),
+                query(where(Fields.productId).is(productId).and(Fields.reserved).gte(quantity)),
+                new Update().inc(Fields.reserved, -quantity).inc(Fields.physical, -quantity),
                 InventoryItem.class);
     }
 }

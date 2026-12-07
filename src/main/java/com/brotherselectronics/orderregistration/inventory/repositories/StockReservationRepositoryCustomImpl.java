@@ -2,6 +2,7 @@ package com.brotherselectronics.orderregistration.inventory.repositories;
 
 import com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus;
 import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation.Fields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -30,16 +31,16 @@ class StockReservationRepositoryCustomImpl implements StockReservationRepository
     @Override
     public boolean transition(String orderId, ReservationStatus from, ReservationStatus to) {
         return mongoTemplate.updateFirst(
-                query(where("_id").is(orderId).and("status").is(from)),
-                Update.update("status", to),
+                query(where(Fields.orderId).is(orderId).and(Fields.status).is(from)),
+                Update.update(Fields.status, to),
                 StockReservation.class).getModifiedCount() == 1;
     }
 
     @Override
     public void markFailed(String orderId, String productId) {
         mongoTemplate.updateFirst(
-                query(where("_id").is(orderId).and("status").is(RESERVING)),
-                Update.update("status", FAILED).set("failedProductId", productId),
+                query(where(Fields.orderId).is(orderId).and(Fields.status).is(RESERVING)),
+                Update.update(Fields.status, FAILED).set(Fields.failedProductId, productId),
                 StockReservation.class);
     }
 }
