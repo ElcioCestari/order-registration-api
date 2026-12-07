@@ -1,6 +1,7 @@
 package com.brotherselectronics.orderregistration.inventory.repositories;
 
 import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem.Fields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -10,6 +11,7 @@ import org.springframework.data.mongodb.core.aggregation.ArithmeticOperators;
 import org.springframework.data.mongodb.core.aggregation.ConditionalOperators;
 import org.springframework.data.mongodb.core.aggregation.SetOperation;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,8 +20,8 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 import static org.springframework.data.mongodb.core.query.Query.query;
 
 /**
- * The only place that talks to MongoDB through {@link MongoTemplate}: a findAndModify with upsert and an
- * update pipeline, which neither derived queries nor {@code @Query}/{@code @Update} can express.
+ * The atomic conditional writes on a stock document, through {@link MongoTemplate}: they need filters on the
+ * current quantities, upserts and update pipelines, which derived queries cannot express.
  * Spring Data finds this class by its name (fragment interface + {@code Impl}) and merges it into
  * {@link InventoryRepository}.
  */
@@ -38,19 +40,44 @@ class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
      */
     @Override
     public Optional<InventoryItem> setPhysical(String productId, int physical) {
-        Query query = query(where("_id").is(productId).and("reserved").lte(physical));
+        Query query = query(where(Fields.productId).is(productId).and(Fields.reserved).lte(physical));
         AggregationUpdate update = AggregationUpdate.from(List.of(
                 // stage 1: the new physical; a new document starts with nothing reserved
-                SetOperation.builder().set("physical").toValue(physical)
-                        .and().set("reserved").toValue(ConditionalOperators.ifNull("reserved").then(0)),
+                SetOperation.builder().set(Fields.physical).toValue(physical)
+                        .and().set(Fields.reserved).toValue(ConditionalOperators.ifNull(Fields.reserved).then(0)),
                 // stage 2: sees the values stage 1 wrote, so available always matches them
-                SetOperation.set("available").toValue(ArithmeticOperators.Subtract.valueOf("physical")
-                        .subtract("reserved"))));
+                SetOperation.set(Fields.available).toValue(ArithmeticOperators.Subtract.valueOf(Fields.physical)
+                        .subtract(Fields.reserved))));
         try {
             return Optional.ofNullable(mongoTemplate.findAndModify(query, update,
                     FindAndModifyOptions.options().upsert(true).returnNew(true), InventoryItem.class));
         } catch (DuplicateKeyException e) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public boolean reserve(String productId, int quantity) {
+        return mongoTemplate.updateFirst(
+                query(where(Fields.productId).is(productId).and(Fields.available).gte(quantity)),
+                new Update().inc(Fields.available, -quantity).inc(Fields.reserved, quantity),
+                InventoryItem.class).getModifiedCount() == 1;
+    }
+
+    @Override
+    public void unreserve(String productId, int quantity) {
+        // the filter keeps reserved from going negative if a bug ever gave back more than was held
+        mongoTemplate.updateFirst(
+                query(where(Fields.productId).is(productId).and(Fields.reserved).gte(quantity)),
+                new Update().inc(Fields.reserved, -quantity).inc(Fields.available, quantity),
+                InventoryItem.class);
+    }
+
+    @Override
+    public void consume(String productId, int quantity) {
+        mongoTemplate.updateFirst(
+                query(where(Fields.productId).is(productId).and(Fields.reserved).gte(quantity)),
+                new Update().inc(Fields.reserved, -quantity).inc(Fields.physical, -quantity),
+                InventoryItem.class);
     }
 }
