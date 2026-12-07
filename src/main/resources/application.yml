@@ -20,6 +20,9 @@ spring:
     type: redis
 
 app:
+  inventory:
+    # How long reserved stock waits for payment; past it, the reservation may be released (step 15)
+    reservation-ttl: 15m
   admin:
     # Initial ADMIN user, created on startup only if it does not exist yet (see AdminSeeder)
     username: ${ADMIN_USERNAME:}

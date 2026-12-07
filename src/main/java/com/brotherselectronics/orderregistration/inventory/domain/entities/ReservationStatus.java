@@ -1,0 +1,11 @@
+package com.brotherselectronics.orderregistration.inventory.domain.entities;
+
+/** Life of a stock reservation. Only RESERVING and RESERVED change; the others are final. */
+public enum ReservationStatus {
+    /** Created; the items are being held one by one. */
+    RESERVING,
+    /** Every item is held and waits for payment. */
+    RESERVED,
+    /** An item lacked stock; whatever was held went back. Final. */
+    FAILED
+}

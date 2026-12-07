@@ -1,0 +1,96 @@
+package com.brotherselectronics.orderregistration.inventory.services;
+
+import com.brotherselectronics.orderregistration.inventory.ReservationItem;
+import com.brotherselectronics.orderregistration.inventory.ReservationResult;
+import com.brotherselectronics.orderregistration.inventory.StockReservations;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation.Line;
+import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
+import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
+import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVED;
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVING;
+
+/**
+ * Holds stock for orders. No multi-document transaction: each stock change is one atomic conditional update,
+ * and a failure part way through is undone by compensation (giving back what was already held).
+ *
+ * <p>Known limit: if the process dies between holding items and marking the reservation, the held units stay
+ * held under a RESERVING reservation. Step 15 (reconciliation) and step 16 (compensation × transaction) cover it.
+ */
+@Service
+public class StockReservationService implements StockReservations {
+
+    private final InventoryRepository inventory;
+    private final StockReservationRepository reservations;
+    private final Clock clock;
+    private final Duration ttl;
+
+    public StockReservationService(InventoryRepository inventory, StockReservationRepository reservations,
+                                   Clock clock, @Value("${app.inventory.reservation-ttl}") Duration ttl) {
+        this.inventory = inventory;
+        this.reservations = reservations;
+        this.clock = clock;
+        this.ttl = ttl;
+    }
+
+    @Override
+    public ReservationResult reserve(String orderId, List<ReservationItem> items) {
+        if (items == null || items.isEmpty()) {
+            throw new IllegalArgumentException("a reservation needs at least one item");
+        }
+        Instant now = clock.instant();
+        StockReservation reservation = StockReservation.builder()
+                .orderId(orderId)
+                .lines(addUpRepeatedProducts(items))
+                .status(RESERVING)
+                .createdAt(now)
+                .expiresAt(now.plus(ttl))
+                .build();
+
+        // the unique order id lets only the first call through; a retry answers what the first one got
+        if (!reservations.insertIfAbsent(reservation)) {
+            return outcomeOf(orderId);
+        }
+
+        List<Line> held = new ArrayList<>();
+        for (Line line : reservation.getLines()) {
+            if (!inventory.reserve(line.productId(), line.quantity())) {
+                held.forEach(h -> inventory.unreserve(h.productId(), h.quantity()));
+                reservations.markFailed(orderId, line.productId());
+                return new ReservationResult.OutOfStock(line.productId());
+            }
+            held.add(line);
+        }
+        reservations.transition(orderId, RESERVING, RESERVED);
+        return new ReservationResult.Reserved();
+    }
+
+    private ReservationResult outcomeOf(String orderId) {
+        StockReservation existing = reservations.findById(orderId).orElseThrow();
+        return switch (existing.getStatus()) {
+            case RESERVING -> throw new ConflictException("The reservation of order %s is still in progress"
+                    .formatted(orderId));
+            case FAILED -> new ReservationResult.OutOfStock(existing.getFailedProductId());
+            default -> new ReservationResult.Reserved();
+        };
+    }
+
+    /** In the order the products first appear, so the same order always holds them in the same sequence. */
+    private static List<Line> addUpRepeatedProducts(List<ReservationItem> items) {
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        items.forEach(item -> quantities.merge(item.productId(), item.quantity(), Integer::sum));
+        return quantities.entrySet().stream().map(e -> new Line(e.getKey(), e.getValue())).toList();
+    }
+}

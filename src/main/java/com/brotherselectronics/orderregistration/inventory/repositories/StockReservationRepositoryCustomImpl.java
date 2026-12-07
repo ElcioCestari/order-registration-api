@@ -1,0 +1,45 @@
+package com.brotherselectronics.orderregistration.inventory.repositories;
+
+import com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Update;
+
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.FAILED;
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVING;
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+import static org.springframework.data.mongodb.core.query.Query.query;
+
+@RequiredArgsConstructor
+class StockReservationRepositoryCustomImpl implements StockReservationRepositoryCustom {
+
+    private final MongoTemplate mongoTemplate;
+
+    @Override
+    public boolean insertIfAbsent(StockReservation reservation) {
+        try {
+            mongoTemplate.insert(reservation);
+            return true;
+        } catch (DuplicateKeyException e) {
+            return false;
+        }
+    }
+
+    @Override
+    public boolean transition(String orderId, ReservationStatus from, ReservationStatus to) {
+        return mongoTemplate.updateFirst(
+                query(where("_id").is(orderId).and("status").is(from)),
+                Update.update("status", to),
+                StockReservation.class).getModifiedCount() == 1;
+    }
+
+    @Override
+    public void markFailed(String orderId, String productId) {
+        mongoTemplate.updateFirst(
+                query(where("_id").is(orderId).and("status").is(RESERVING)),
+                Update.update("status", FAILED).set("failedProductId", productId),
+                StockReservation.class);
+    }
+}

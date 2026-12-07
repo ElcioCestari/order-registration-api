@@ -10,6 +10,7 @@ import org.springframework.data.mongodb.core.aggregation.ArithmeticOperators;
 import org.springframework.data.mongodb.core.aggregation.ConditionalOperators;
 import org.springframework.data.mongodb.core.aggregation.SetOperation;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,8 +19,8 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 import static org.springframework.data.mongodb.core.query.Query.query;
 
 /**
- * The only place that talks to MongoDB through {@link MongoTemplate}: a findAndModify with upsert and an
- * update pipeline, which neither derived queries nor {@code @Query}/{@code @Update} can express.
+ * The atomic conditional writes on a stock document, through {@link MongoTemplate}: they need filters on the
+ * current quantities, upserts and update pipelines, which derived queries cannot express.
  * Spring Data finds this class by its name (fragment interface + {@code Impl}) and merges it into
  * {@link InventoryRepository}.
  */
@@ -52,5 +53,22 @@ class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
         } catch (DuplicateKeyException e) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public boolean reserve(String productId, int quantity) {
+        return mongoTemplate.updateFirst(
+                query(where("_id").is(productId).and("available").gte(quantity)),
+                new Update().inc("available", -quantity).inc("reserved", quantity),
+                InventoryItem.class).getModifiedCount() == 1;
+    }
+
+    @Override
+    public void unreserve(String productId, int quantity) {
+        // the filter keeps reserved from going negative if a bug ever gave back more than was held
+        mongoTemplate.updateFirst(
+                query(where("_id").is(productId).and("reserved").gte(quantity)),
+                new Update().inc("reserved", -quantity).inc("available", quantity),
+                InventoryItem.class);
     }
 }
