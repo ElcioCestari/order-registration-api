@@ -1,44 +1,35 @@
 package com.brotherselectronics.orderregistration.ordering.controllers.docs;
 
-
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
+import java.security.Principal;
 import java.util.List;
 
-import static org.springframework.http.HttpStatus.OK;
-
-@RestController
-@RequestMapping("/orders")
 @Tag(name = "Order")
 public interface OrderControllerSwagger {
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Get order by id")
-    @ResponseStatus(OK)
-    ResponseEntity<OrderResponseDTO> findById(@PathVariable("id") String id);
+    @PostMapping
+    @Operation(summary = "Place an order (CUSTOMER)",
+            description = "Send only product ids and quantities. The customer is the logged-in user; names, prices "
+                    + "and the total come from the server, and the stock is reserved. 400: unknown or inactive "
+                    + "product, or limits (1 to 50 items, 1 to 999 units). 409: not enough stock.")
+    ResponseEntity<OrderResponseDTO> place(@Parameter(hidden = true) Principal principal,
+                                           @RequestBody OrderRequestDTO request);
 
-    @Operation(summary = "Get all orders")
-    @ResponseStatus(OK)
+    @GetMapping
+    @Operation(summary = "Get all orders (ADMIN)")
     ResponseEntity<List<OrderResponseDTO>> findAll();
 
-    @PostMapping
-    @Operation(summary = "save order")
-    @ResponseStatus(OK)
-    ResponseEntity<OrderResponseDTO> save(@RequestBody OrderRequestDTO dto);
-
-    @PutMapping("/{id}")
-    @Operation(summary = "update order")
-    @ResponseStatus(OK)
-    ResponseEntity<OrderResponseDTO> update(@RequestBody OrderRequestDTO dto, @PathVariable String id);
-
-    @DeleteMapping("/{id}")
-    @Operation(summary = "delete order")
-    @ResponseStatus(OK)
-    ResponseEntity<Void> delete(@PathVariable String id);
-
+    @GetMapping("/{id}")
+    @Operation(summary = "Get an order by id (ADMIN)")
+    ResponseEntity<OrderResponseDTO> findById(@PathVariable("id") String id);
 }

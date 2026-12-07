@@ -1,25 +1,48 @@
 package com.brotherselectronics.orderregistration.ordering.domain.entities;
 
 import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
-import lombok.*;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
-@Data
-@AllArgsConstructor
+/**
+ * An order a customer placed. Everything in it is decided by the server: who placed it (the login), what each
+ * item costs (the catalog), the total and the status. Nothing comes from the request body but product ids and
+ * quantities.
+ */
+@Getter
+@ToString
 @NoArgsConstructor
-@Document("Orders")
-@Builder
 @EqualsAndHashCode(callSuper = true)
+@Document("Orders")
 public class Order extends BaseEntityImp {
-    private LocalDateTime saleDate;
-    private List<OrderItem> orderItens;
-    private boolean payment;
-    private PaymentType paymentType;
-    private BigDecimal totalValueOrder;
-    private String userId;
 
+    private String customerId;
+    private List<OrderItem> items;
+    private BigDecimal total;
+    private OrderStatus status;
+    private Instant createdAt;
+
+    private Order(String id, String customerId, List<OrderItem> items, Instant createdAt) {
+        super(id);
+        this.customerId = customerId;
+        this.items = List.copyOf(items);
+        this.total = items.stream().map(OrderItem::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        this.status = OrderStatus.PENDING_PAYMENT;
+        this.createdAt = createdAt;
+    }
+
+    /** A new order waits for payment; its total is the sum of the item subtotals. */
+    public static Order place(String id, String customerId, List<OrderItem> items, Instant now) {
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("an order needs at least one item");
+        }
+        return new Order(id, customerId, items, now);
+    }
 }

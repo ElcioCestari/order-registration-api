@@ -1,7 +1,9 @@
 /**
- * Ordering: customer orders. Checks products and users through the catalog and identity public APIs only.
+ * Ordering: customer orders. Prices products through the catalog, finds the customer through identity and
+ * reserves stock through inventory, using their public APIs only.
  */
-@ApplicationModule(allowedDependencies = {"catalog", "identity", "shared :: domain", "shared :: exceptions"})
+@ApplicationModule(allowedDependencies = {"catalog", "identity", "inventory", "shared :: domain",
+    "shared :: exceptions"})
 package com.brotherselectronics.orderregistration.ordering;
 
 import org.springframework.modulith.ApplicationModule;

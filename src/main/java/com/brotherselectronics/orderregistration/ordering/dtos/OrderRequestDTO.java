@@ -1,41 +1,15 @@
 package com.brotherselectronics.orderregistration.ordering.dtos;
 
-import com.brotherselectronics.orderregistration.ordering.constraints.ExistingUser;
-import com.brotherselectronics.orderregistration.ordering.domain.entities.PaymentType;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.Size;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
-@AllArgsConstructor
-@NoArgsConstructor
-@Getter
-@Builder
-public class OrderRequestDTO {
-
-    @NotNull
-    //@FutureOrPresent //TODO its return a 400 and not showing anything that could help to know what hapend
-    private LocalDateTime saleDate;
-
-    @NotNull
-    private List<@Valid OrderItemRequestDTO> orderItens;
-
-    @NotNull
-    private boolean payment;
-
-    @NotNull
-    private PaymentType paymentType;
-
-    @DecimalMin(value = "0")
-    private BigDecimal totalValueOrder;
-
-    @ExistingUser
-    private String userId;
+/**
+ * Everything a customer sends to place an order. Any other field (price, total, user, status) is ignored: the
+ * server decides those.
+ */
+public record OrderRequestDTO(@NotNull @Size(min = 1, max = OrderLimits.MAX_ITEMS)
+                              List<@NotNull @Valid OrderItemRequestDTO> items) {
 }
