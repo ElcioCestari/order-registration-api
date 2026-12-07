@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.CONFIRMED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RELEASED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVING;
@@ -87,10 +88,36 @@ public class StockReservationService implements StockReservations {
             reservation.getLines().forEach(line -> inventory.unreserve(line.productId(), line.quantity()));
             return;
         }
-        if (find(orderId).getStatus() == RESERVING) {
-            throw new ConflictException("The reservation of order %s is still in progress".formatted(orderId));
+        switch (find(orderId).getStatus()) {
+            case RESERVING -> throw inProgress(orderId);
+            case CONFIRMED -> throw new ConflictException(
+                    "The stock of order %s is paid and cannot be released".formatted(orderId));
+            default -> {
+                // FAILED or RELEASED: nothing is held, nothing to do
+            }
         }
-        // FAILED or RELEASED: nothing is held, nothing to do
+    }
+
+    @Override
+    public void confirm(String orderId) {
+        StockReservation reservation = find(orderId);
+        // only the caller that moves RESERVED -> CONFIRMED takes the units off the shelf, exactly once
+        if (reservations.transition(orderId, RESERVED, CONFIRMED)) {
+            reservation.getLines().forEach(line -> inventory.consume(line.productId(), line.quantity()));
+            return;
+        }
+        switch (find(orderId).getStatus()) {
+            case RESERVING -> throw inProgress(orderId);
+            case RELEASED, FAILED -> throw new ConflictException(
+                    "The stock of order %s is no longer held and cannot be confirmed".formatted(orderId));
+            default -> {
+                // CONFIRMED: already done
+            }
+        }
+    }
+
+    private static ConflictException inProgress(String orderId) {
+        return new ConflictException("The reservation of order %s is still in progress".formatted(orderId));
     }
 
     private StockReservation find(String orderId) {
@@ -101,8 +128,7 @@ public class StockReservationService implements StockReservations {
     private ReservationResult outcomeOf(String orderId) {
         StockReservation existing = reservations.findById(orderId).orElseThrow();
         return switch (existing.getStatus()) {
-            case RESERVING -> throw new ConflictException("The reservation of order %s is still in progress"
-                    .formatted(orderId));
+            case RESERVING -> throw inProgress(orderId);
             case FAILED -> new ReservationResult.OutOfStock(existing.getFailedProductId());
             default -> new ReservationResult.Reserved();
         };

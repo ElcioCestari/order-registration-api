@@ -71,4 +71,12 @@ class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
                 new Update().inc("reserved", -quantity).inc("available", quantity),
                 InventoryItem.class);
     }
+
+    @Override
+    public void consume(String productId, int quantity) {
+        mongoTemplate.updateFirst(
+                query(where("_id").is(productId).and("reserved").gte(quantity)),
+                new Update().inc("reserved", -quantity).inc("physical", -quantity),
+                InventoryItem.class);
+    }
 }

@@ -20,7 +20,18 @@ public interface StockReservations {
      * releasing a reservation that failed, changes nothing.
      *
      * @throws com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException no reservation
-     * @throws com.brotherselectronics.orderregistration.shared.exceptions.ConflictException still in progress
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.ConflictException still in progress,
+     *         or already confirmed (paid stock is not given back)
      */
     void release(String orderId);
+
+    /**
+     * The order is paid: the held units leave the shelf (reserved and physical go down; available was already
+     * down). Confirming again changes nothing.
+     *
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException no reservation
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.ConflictException still in progress,
+     *         released or failed (that stock is no longer held)
+     */
+    void confirm(String orderId);
 }

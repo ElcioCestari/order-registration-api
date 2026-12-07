@@ -1,6 +1,9 @@
 package com.brotherselectronics.orderregistration.inventory.domain.entities;
 
-/** Life of a stock reservation. Only RESERVING and RESERVED change; the others are final. */
+/**
+ * Life of a stock reservation: RESERVING → RESERVED → CONFIRMED | RELEASED, or RESERVING → FAILED.
+ * Only RESERVING and RESERVED change; the others are final.
+ */
 public enum ReservationStatus {
     /** Created; the items are being held one by one. */
     RESERVING,
@@ -9,5 +12,7 @@ public enum ReservationStatus {
     /** An item lacked stock; whatever was held went back. Final. */
     FAILED,
     /** Given back before payment (refused, cancelled or expired). Final. */
-    RELEASED
+    RELEASED,
+    /** Paid: the units left the shelf. Final. */
+    CONFIRMED
 }

@@ -8,6 +8,7 @@ import com.brotherselectronics.orderregistration.inventory.domain.entities.Inven
 import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation;
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
+import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.CONFIRMED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.FAILED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RELEASED;
 import static com.brotherselectronics.orderregistration.inventory.domain.entities.ReservationStatus.RESERVED;
@@ -166,6 +168,90 @@ class StockReservationServiceTest {
             }
         }
         assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 0, 10));
+    }
+
+    @Test
+    void confirm_takesTheUnitsOffTheShelfOnce() {
+        inventory.setPhysical("p1", 10);
+        service.reserve("o1", List.of(new ReservationItem("p1", 3)));
+
+        service.confirm("o1");
+        service.confirm("o1");
+
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 7, 0, 7));
+        assertThat(reservations.findById("o1").orElseThrow().getStatus()).isEqualTo(CONFIRMED);
+    }
+
+    @Test
+    void confirm_whenReleased_thenConflictAndNothingChanges() {
+        inventory.setPhysical("p1", 10);
+        service.reserve("o1", List.of(new ReservationItem("p1", 3)));
+        service.release("o1");
+
+        assertThatThrownBy(() -> service.confirm("o1")).isInstanceOf(ConflictException.class);
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 0, 10));
+    }
+
+    @Test
+    void confirm_whenFailed_thenConflict() {
+        inventory.setPhysical("p1", 1);
+        service.reserve("o1", List.of(new ReservationItem("p1", 2)));
+
+        assertThatThrownBy(() -> service.confirm("o1")).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void release_whenConfirmed_thenConflictAndNothingChanges() {
+        inventory.setPhysical("p1", 10);
+        service.reserve("o1", List.of(new ReservationItem("p1", 3)));
+        service.confirm("o1");
+
+        assertThatThrownBy(() -> service.release("o1")).isInstanceOf(ConflictException.class);
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 7, 0, 7));
+    }
+
+    @Test
+    void confirm_whenThereIsNoReservation_thenNotFound() {
+        assertThatThrownBy(() -> service.confirm("unknown")).isInstanceOf(NotFoundException.class);
+    }
+
+    /** Payment approved and expiry at the same moment: exactly one wins, and the stock matches the winner. */
+    @Test
+    void confirmAndRelease_whenTheyRace_thenExactlyOneWins() throws Exception {
+        for (int round = 0; round < 20; round++) {
+            String orderId = "o" + round;
+            inventory.setPhysical("p1", 10);
+            service.reserve(orderId, List.of(new ReservationItem("p1", 2)));
+            CountDownLatch start = new CountDownLatch(1);
+
+            try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+                Future<?> confirm = pool.submit(() -> race(start, () -> service.confirm(orderId)));
+                Future<?> release = pool.submit(() -> race(start, () -> service.release(orderId)));
+                start.countDown();
+                confirm.get();
+                release.get();
+            }
+
+            var status = reservations.findById(orderId).orElseThrow().getStatus();
+            var expected = status == CONFIRMED
+                    ? new InventoryItem("p1", 8, 0, 8)
+                    : new InventoryItem("p1", 10, 0, 10);
+            assertThat(status).isIn(CONFIRMED, RELEASED);
+            assertThat(inventory.findById("p1")).contains(expected);
+            reservations.deleteAll();
+            inventory.deleteAll();
+        }
+    }
+
+    /** Runs the call once the race starts; losing it (a ConflictException) is an expected outcome. */
+    private static Void race(CountDownLatch start, Runnable call) throws InterruptedException {
+        start.await();
+        try {
+            call.run();
+        } catch (ConflictException lostTheRace) {
+            // the other call won
+        }
+        return null;
     }
 
     /** The portfolio evidence: 50 orders race for 10 units and exactly 10 win, with no negative stock. */

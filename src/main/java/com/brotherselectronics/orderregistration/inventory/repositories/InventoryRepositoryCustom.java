@@ -24,4 +24,7 @@ public interface InventoryRepositoryCustom {
 
     /** Gives back {@code quantity} held units: reserved goes down, available goes up. */
     void unreserve(String productId, int quantity);
+
+    /** Takes {@code quantity} held units off the shelf: reserved and physical go down, available stays. */
+    void consume(String productId, int quantity);
 }
