@@ -105,6 +105,18 @@ class ProductRepositoryTest {
     }
 
     @Test
+    void findAllByIdInAndStatus_returnsOnlyTheRequestedActiveProducts() {
+        var active = repository.save(new ProductFaker().getEntity());
+        var inactive = new ProductFaker().getEntity();
+        inactive.deactivate();
+        inactive = repository.save(inactive);
+
+        var found = repository.findAllByIdInAndStatus(List.of(active.getId(), inactive.getId(), "unknown"), ACTIVE);
+
+        assertThat(found).extracting(Product::getId).containsExactly(active.getId());
+    }
+
+    @Test
     void findAllCustom_whenSuccessful_thenReturnList() {
         var allPriceProduct = repository.findPriceProduct();
         assertThat(allPriceProduct.get(0).getCategoryName()).isNotNull();

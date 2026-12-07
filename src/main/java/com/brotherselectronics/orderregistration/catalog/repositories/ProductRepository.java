@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,8 @@ public interface ProductRepository extends MongoRepository<Product, String> {
     Optional<Product> findByIdAndStatus(String id, ProductStatus status);
 
     boolean existsByIdAndStatus(String id, ProductStatus status);
+
+    List<Product> findAllByIdInAndStatus(Collection<String> ids, ProductStatus status);
 
     @Query("{}")
     List<PriceProductProjection> findPriceProduct();

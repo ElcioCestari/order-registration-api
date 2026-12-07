@@ -1,11 +1,16 @@
 package com.brotherselectronics.orderregistration.catalog.services;
 
+import com.brotherselectronics.fakers.ProductFaker;
+import com.brotherselectronics.orderregistration.catalog.ProductSnapshot;
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Product;
 import com.brotherselectronics.orderregistration.catalog.repositories.ProductRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
 
 import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +35,16 @@ class ProductCatalogServiceTest {
     void exists_whenTheRepositoryDoesNotHaveTheIdThenReturnFalse() {
         when(repository.existsById("some-id")).thenReturn(false);
         assertThat(service.exists("some-id")).isFalse();
+    }
+
+    @Test
+    void findActive_copiesIdNameAndSalePrice() {
+        Product product = new ProductFaker().getEntity();
+        product.setId("p1");
+        when(repository.findAllByIdInAndStatus(List.of("p1"), ACTIVE)).thenReturn(List.of(product));
+
+        assertThat(service.findActive(List.of("p1")))
+                .containsExactly(new ProductSnapshot("p1", product.getName(), product.getUnitPurchaseSale()));
     }
 
     @Test
