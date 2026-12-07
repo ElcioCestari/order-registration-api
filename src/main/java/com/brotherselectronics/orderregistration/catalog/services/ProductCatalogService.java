@@ -25,11 +25,6 @@ public class ProductCatalogService implements ProductCatalog {
     }
 
     @Override
-    public boolean isActive(String productId) {
-        return this.productRepository.existsByIdAndStatus(productId, ACTIVE);
-    }
-
-    @Override
     public List<ProductSnapshot> findActive(Collection<String> productIds) {
         return productRepository.findAllByIdInAndStatus(productIds, ACTIVE).stream()
                 .map(product -> new ProductSnapshot(product.getId(), product.getName(), product.getUnitPurchaseSale()))

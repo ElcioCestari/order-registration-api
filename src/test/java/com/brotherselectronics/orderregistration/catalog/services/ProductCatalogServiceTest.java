@@ -47,16 +47,4 @@ class ProductCatalogServiceTest {
                 .containsExactly(new ProductSnapshot("p1", product.getName(), product.getUnitPurchaseSale()));
     }
 
-    @Test
-    void isActive_whenTheProductIsActiveThenReturnTrue() {
-        when(repository.existsByIdAndStatus("some-id", ACTIVE)).thenReturn(true);
-        assertThat(service.isActive("some-id")).isTrue();
-    }
-
-    /** Unknown and inactive ids look the same to the repository query: no ACTIVE product with that id. */
-    @Test
-    void isActive_whenTheProductIsUnknownOrInactiveThenReturnFalse() {
-        when(repository.existsByIdAndStatus("some-id", ACTIVE)).thenReturn(false);
-        assertThat(service.isActive("some-id")).isFalse();
-    }
 }

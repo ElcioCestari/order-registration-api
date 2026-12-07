@@ -23,18 +23,6 @@ class UserDirectoryServiceTest {
     private UserDirectoryService service;
 
     @Test
-    void exists_whenRepositoryHasTheIdThenReturnTrue() {
-        when(repository.existsById("some-id")).thenReturn(true);
-        assertThat(service.exists("some-id")).isTrue();
-    }
-
-    @Test
-    void exists_whenRepositoryDoesNotHaveTheIdThenReturnFalse() {
-        when(repository.existsById("some-id")).thenReturn(false);
-        assertThat(service.exists("some-id")).isFalse();
-    }
-
-    @Test
     void findIdByUsername_whenTheUserExistsThenReturnItsId() {
         var user = new UserFaker().getEntity();
         when(repository.findByUsername(user.getUsername())).thenReturn(Optional.of(user));

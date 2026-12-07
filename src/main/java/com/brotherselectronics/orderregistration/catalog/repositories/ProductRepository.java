@@ -22,8 +22,6 @@ public interface ProductRepository extends MongoRepository<Product, String> {
 
     Optional<Product> findByIdAndStatus(String id, ProductStatus status);
 
-    boolean existsByIdAndStatus(String id, ProductStatus status);
-
     List<Product> findAllByIdInAndStatus(Collection<String> ids, ProductStatus status);
 
     @Query("{}")

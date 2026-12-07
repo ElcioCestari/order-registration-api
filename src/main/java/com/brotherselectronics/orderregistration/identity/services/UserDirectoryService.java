@@ -17,11 +17,6 @@ public class UserDirectoryService implements UserDirectory {
     }
 
     @Override
-    public boolean exists(String userId) {
-        return this.userRepository.existsById(userId);
-    }
-
-    @Override
     public Optional<String> findIdByUsername(String username) {
         return userRepository.findByUsername(username).map(SystemUser::getId);
     }
