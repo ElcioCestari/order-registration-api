@@ -1,0 +1,183 @@
+# Step 13 — paying orders (IntelliJ HTTP Client).
+# Run with the "local" environment, against an API with the simulator approving (the default,
+# PAYMENT_SIMULATOR_RESULT=APPROVE). Every variable comes from outside this file:
+#   http-client.env.json          baseUrl, customerUser/customerPassword, otherCustomerUser/otherCustomerPassword,
+#                                 productId (an ACTIVE product)
+#   http-client.private.env.json  adminUser, adminPassword (git-ignored)
+# A rejected payment needs the API restarted with PAYMENT_SIMULATOR_RESULT=REJECT; the automated tests cover it.
+# Each request checks its own result; see the "Tests" tab of the run.
+
+### 1. ADMIN sets the stock of the product to 10 units
+PATCH {{baseUrl}}/admin/inventory/{{productId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+Content-Type: application/json
+
+{"physical": 10}
+
+> {%
+    client.test("stock set to 10", function () {
+        client.assert(response.status === 200, "status " + response.status);
+    });
+%}
+
+### 2. CUSTOMER places an order with 2 units, which waits for payment
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 2}]}
+
+> {%
+    client.test("201, waits for payment", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.status === "PENDING_PAYMENT", "status " + response.body.status);
+    });
+    client.global.set("orderId", response.body.id);
+    client.global.set("orderTotal", response.body.total);
+%}
+
+### 3. Another customer cannot pay it -> 404, same as an unknown order
+POST {{baseUrl}}/payments
+Authorization: Basic {{otherCustomerUser}} {{otherCustomerPassword}}
+Content-Type: application/json
+
+{"orderId": "{{orderId}}", "method": "PIX"}
+
+> {%
+    client.test("404 for someone else's order", function () {
+        client.assert(response.status === 404, "status " + response.status);
+    });
+%}
+
+### 4. Unknown method -> 400
+POST {{baseUrl}}/payments
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"orderId": "{{orderId}}", "method": "BOLETO"}
+
+> {%
+    client.test("400 for an unknown method", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### 5. ADMIN cannot pay -> 403
+POST {{baseUrl}}/payments
+Authorization: Basic {{adminUser}} {{adminPassword}}
+Content-Type: application/json
+
+{"orderId": "{{orderId}}", "method": "PIX"}
+
+> {%
+    client.test("403 for ADMIN", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 6. CUSTOMER pays: approved for the order total; amount and status sent by the client are ignored
+POST {{baseUrl}}/payments
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"orderId": "{{orderId}}", "method": "PIX", "amount": 0.01, "status": "REJECTED"}
+
+> {%
+    client.test("201, approved, charged the order total", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.status === "APPROVED", "status " + response.body.status);
+        client.assert(response.body.method === "PIX", "method " + response.body.method);
+        client.assert(response.body.amount === client.global.get("orderTotal"), "amount " + response.body.amount);
+        client.assert(response.headers.valueOf("Location") === "/payments/" + client.global.get("orderId"),
+            "Location " + response.headers.valueOf("Location"));
+    });
+%}
+
+### 7. The order is CONFIRMED
+GET {{baseUrl}}/orders/{{orderId}}
+Authorization: Basic {{customerUser}} {{customerPassword}}
+
+> {%
+    client.test("order confirmed", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.status === "CONFIRMED", "status " + response.body.status);
+    });
+%}
+
+### 8. Paying again -> 409, one attempt per order and no second charge
+POST {{baseUrl}}/payments
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"orderId": "{{orderId}}", "method": "CREDIT_CARD"}
+
+> {%
+    client.test("409 for a second payment", function () {
+        client.assert(response.status === 409, "status " + response.status);
+    });
+%}
+
+### 9. CUSTOMER reads the payment of their order
+GET {{baseUrl}}/payments/{{orderId}}
+Authorization: Basic {{customerUser}} {{customerPassword}}
+
+> {%
+    client.test("200 with the approved payment", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.status === "APPROVED", "status " + response.body.status);
+        client.assert(response.body.method === "PIX", "method " + response.body.method);
+    });
+%}
+
+### 10. Another customer cannot read it -> 404
+GET {{baseUrl}}/payments/{{orderId}}
+Authorization: Basic {{otherCustomerUser}} {{otherCustomerPassword}}
+
+> {%
+    client.test("404 for someone else's payment", function () {
+        client.assert(response.status === 404, "status " + response.status);
+    });
+%}
+
+### 11. ADMIN reads any payment under /admin/payments
+GET {{baseUrl}}/admin/payments/{{orderId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    client.test("200 for ADMIN", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.orderId === client.global.get("orderId"), "orderId " + response.body.orderId);
+    });
+%}
+
+### 12. "My payment" is the customer's side: ADMIN -> 403
+GET {{baseUrl}}/payments/{{orderId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    client.test("403 for ADMIN", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 13. /admin/payments is ADMIN only: CUSTOMER -> 403
+GET {{baseUrl}}/admin/payments/{{orderId}}
+Authorization: Basic {{customerUser}} {{customerPassword}}
+
+> {%
+    client.test("403 for CUSTOMER", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 14. No login -> 401
+POST {{baseUrl}}/payments
+Content-Type: application/json
+
+{"orderId": "{{orderId}}", "method": "PIX"}
+
+> {%
+    client.test("401 without login", function () {
+        client.assert(response.status === 401, "status " + response.status);
+    });
+%}
