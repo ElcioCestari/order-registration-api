@@ -19,6 +19,7 @@ import com.brotherselectronics.orderregistration.payment.repositories.PaymentRep
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +35,11 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentMethod.PIX;
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.APPROVED;
@@ -42,6 +48,8 @@ import static com.brotherselectronics.orderregistration.payment.domain.entities.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 import static org.springframework.data.mongodb.core.query.Query.query;
@@ -52,7 +60,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Step 15.1 through the real modules and a real MongoDB. Each test leaves an order and its payment as an
+ * Step 15 (15.1 and 15.2) through the real modules and a real MongoDB. Each test leaves an order and its payment as an
  * interrupted request would (timestamps in the past), then runs the routine directly: the schedule is off in
  * the tests.
  */
@@ -150,13 +158,80 @@ class PaymentReconciliationTest {
         assertThat(orderStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
     }
 
-    /** Nobody tried to pay: expiring it is step 15.2; until then the routine leaves it alone. */
+    /** setUp placed the order 10 minutes ago: still inside the 15-minute payment window. */
     @Test
-    void reconcile_whenTheOrderHasNoPayment_thenLeavesIt() {
+    void reconcile_whenUnpaidButStillInTheWindow_thenLeavesIt() {
         reconciliation.reconcile();
 
         assertThat(orderStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         assertThat(inventory.findById(mouse.getId())).contains(new InventoryItem(mouse.getId(), 5, 2, 3));
+        assertThat(payments.findById(orderId)).isEmpty();
+    }
+
+    @Test
+    void reconcile_whenNobodyPaidIn15Minutes_thenExpiresTheOrderAndGivesTheStockBack() {
+        placedAgo(Duration.ofMinutes(16));
+
+        reconciliation.reconcile();
+
+        assertThat(orderStatus()).isEqualTo(OrderStatus.EXPIRED);
+        assertThat(inventory.findById(mouse.getId())).contains(new InventoryItem(mouse.getId(), 5, 0, 5));
+        Payment claim = payment();
+        assertThat(claim.getStatus()).isEqualTo(PaymentStatus.EXPIRED);
+        assertThat(claim.getCustomerId()).isEqualTo(customer.getId());
+        assertThat(claim.getMethod()).isNull();
+        assertThat(claim.getAmount()).isNull();
+    }
+
+    @Test
+    void pay_afterTheOrderExpired_thenConflictAndNothingIsCharged() {
+        placedAgo(Duration.ofMinutes(16));
+        reconciliation.reconcile();
+
+        assertThatThrownBy(() -> service.pay(customer.getUsername(), new PaymentRequestDTO(orderId, PIX)))
+                .isInstanceOf(ConflictException.class);
+
+        verify(gateway, never()).charge(any(), any(), any());
+        assertThat(orderStatus()).isEqualTo(OrderStatus.EXPIRED);
+    }
+
+    /**
+     * The customer pays at the very moment the window closes. Whoever writes the payment document first wins,
+     * and the order, the payment and the stock always agree with the winner.
+     */
+    @RepeatedTest(10)
+    void expireAndPay_whenTheyRace_thenExactlyOneWins() throws Exception {
+        placedAgo(Duration.ofMinutes(16));
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Future<?> routine = pool.submit(() -> {
+                start.await();
+                reconciliation.reconcile();
+                return null;
+            });
+            Future<?> pay = pool.submit(() -> {
+                start.await();
+                return service.pay(customer.getUsername(), new PaymentRequestDTO(orderId, PIX));
+            });
+            start.countDown();
+            routine.get();
+            try {
+                pay.get();
+            } catch (ExecutionException e) {
+                assertThat(e.getCause()).isInstanceOf(ConflictException.class);
+            }
+        }
+
+        if (payment().getStatus() == APPROVED) {
+            assertThat(orderStatus()).isEqualTo(OrderStatus.CONFIRMED);
+            assertThat(inventory.findById(mouse.getId())).contains(new InventoryItem(mouse.getId(), 3, 0, 3));
+        } else {
+            assertThat(payment().getStatus()).isEqualTo(PaymentStatus.EXPIRED);
+            assertThat(orderStatus()).isEqualTo(OrderStatus.EXPIRED);
+            assertThat(inventory.findById(mouse.getId())).contains(new InventoryItem(mouse.getId(), 5, 0, 5));
+            verify(gateway, never()).charge(any(), any(), any());
+        }
     }
 
     @Test

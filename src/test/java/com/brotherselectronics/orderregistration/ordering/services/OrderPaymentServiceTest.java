@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.CONFIRMED;
+import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.EXPIRED;
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.PAYMENT_FAILED;
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.PENDING_PAYMENT;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -91,8 +92,8 @@ class OrderPaymentServiceTest {
         service.markPaid("paid");
 
         assertThat(service.findAwaitingPayment(now.minusSeconds(60))).containsExactly(
-                new PendingOrder("older", now.minusSeconds(600)),
-                new PendingOrder("newer", now.minusSeconds(120)));
+                new PendingOrder("older", "customer-1", now.minusSeconds(600)),
+                new PendingOrder("newer", "customer-1", now.minusSeconds(120)));
     }
 
     @Test
@@ -177,6 +178,48 @@ class OrderPaymentServiceTest {
     @Test
     void markPaymentFailed_whenThereIsNoOrder_thenNotFound() {
         assertThatThrownBy(() -> service.markPaymentFailed("unknown")).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void markExpired_givesTheStockBackAndExpiresTheOrder() {
+        placeOrder("o1", "customer-1", 2);
+
+        service.markExpired("o1");
+
+        assertThat(statusOf("o1")).isEqualTo(EXPIRED);
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 0, 10));
+        assertThat(service.findCustomerOrder("o1", "customer-1").orElseThrow().awaitingPayment()).isFalse();
+    }
+
+    @Test
+    void markExpired_again_thenNothingChanges() {
+        placeOrder("o1", "customer-1", 2);
+        service.markExpired("o1");
+
+        service.markExpired("o1");
+
+        assertThat(statusOf("o1")).isEqualTo(EXPIRED);
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 0, 10));
+    }
+
+    @Test
+    void markExpired_whenTheOrderIsPaid_thenConflictAndNothingChanges() {
+        placeOrder("o1", "customer-1", 2);
+        service.markPaid("o1");
+
+        assertThatThrownBy(() -> service.markExpired("o1")).isInstanceOf(ConflictException.class);
+        assertThat(statusOf("o1")).isEqualTo(CONFIRMED);
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 8, 0, 8));
+    }
+
+    @Test
+    void markPaid_whenTheOrderExpired_thenConflictAndNothingChanges() {
+        placeOrder("o1", "customer-1", 2);
+        service.markExpired("o1");
+
+        assertThatThrownBy(() -> service.markPaid("o1")).isInstanceOf(ConflictException.class);
+        assertThat(statusOf("o1")).isEqualTo(EXPIRED);
+        assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 0, 10));
     }
 
     /** Paid and refused at the same moment: exactly one wins, and the order and the stock both match it. */

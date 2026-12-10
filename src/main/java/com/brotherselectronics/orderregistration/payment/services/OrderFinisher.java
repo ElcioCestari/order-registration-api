@@ -19,6 +19,7 @@ class OrderFinisher {
         switch (decided) {
             case APPROVED -> orderPayments.markPaid(orderId);
             case REJECTED -> orderPayments.markPaymentFailed(orderId);
+            case EXPIRED -> orderPayments.markExpired(orderId);
             default -> throw new IllegalArgumentException(
                     "Payment of order %s is %s, not decided".formatted(orderId, decided));
         }
