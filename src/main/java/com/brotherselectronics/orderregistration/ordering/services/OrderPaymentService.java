@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.CONFIRMED;
+import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.EXPIRED;
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.PAYMENT_FAILED;
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.PENDING_PAYMENT;
 
@@ -46,7 +47,7 @@ public class OrderPaymentService implements OrderPayments {
     public List<PendingOrder> findAwaitingPayment(Instant placedBefore) {
         return orderRepository.findByStatusAndCreatedAtBeforeOrderByCreatedAtAsc(PENDING_PAYMENT, placedBefore)
                 .stream()
-                .map(order -> new PendingOrder(order.getId(), order.getCreatedAt()))
+                .map(order -> new PendingOrder(order.getId(), order.getCustomerId(), order.getCreatedAt()))
                 .toList();
     }
 
@@ -58,6 +59,8 @@ public class OrderPaymentService implements OrderPayments {
             }
             case PAYMENT_FAILED -> throw new ConflictException(
                     "The payment of order %s was refused; it cannot be paid".formatted(orderId));
+            case EXPIRED -> throw new ConflictException(
+                    "Order %s expired without payment; it cannot be paid".formatted(orderId));
             default -> {
                 // PENDING_PAYMENT: finish it below
             }
@@ -68,18 +71,25 @@ public class OrderPaymentService implements OrderPayments {
 
     @Override
     public void markPaymentFailed(String orderId) {
-        switch (statusOf(orderId)) {
-            case PAYMENT_FAILED -> {
-                return;
-            }
-            case CONFIRMED -> throw new ConflictException(
-                    "Order %s is already paid; its payment cannot be refused".formatted(orderId));
-            default -> {
-                // PENDING_PAYMENT: finish it below
-            }
+        giveTheStockBack(orderId, PAYMENT_FAILED);
+    }
+
+    @Override
+    public void markExpired(String orderId) {
+        giveTheStockBack(orderId, EXPIRED);
+    }
+
+    /** PENDING_PAYMENT → {@code to} (PAYMENT_FAILED or EXPIRED), releasing the stock first. */
+    private void giveTheStockBack(String orderId, OrderStatus to) {
+        OrderStatus current = statusOf(orderId);
+        if (current == to) {
+            return;
+        }
+        if (current != PENDING_PAYMENT) {
+            throw new ConflictException("Order %s is %s; it cannot become %s".formatted(orderId, current, to));
         }
         stockReservations.release(orderId);
-        orderRepository.transition(orderId, PENDING_PAYMENT, PAYMENT_FAILED);
+        orderRepository.transition(orderId, PENDING_PAYMENT, to);
     }
 
     private OrderStatus statusOf(String orderId) {

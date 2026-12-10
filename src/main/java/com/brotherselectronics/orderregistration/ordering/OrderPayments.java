@@ -41,4 +41,14 @@ public interface OrderPayments {
      *         already paid
      */
     void markPaymentFailed(String orderId);
+
+    /**
+     * Nobody paid within the payment window: the reserved stock goes back and the order becomes EXPIRED. Calling
+     * it again changes nothing.
+     *
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException no such order
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.ConflictException the order is
+     *         already paid or failed
+     */
+    void markExpired(String orderId);
 }
