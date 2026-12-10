@@ -25,6 +25,7 @@ Domain specification, requirements and architecture decisions (ADRs) are in [`do
 | `catalog`   | products (`ACTIVE`/`INACTIVE`, sale and cost price) and categories               |
 | `inventory` | stock per product and stock reservations (reserve, confirm, release) per order  |
 | `ordering`  | orders placed by customers, priced on the server, with stock reserved           |
+| `payment`   | one simulated payment per order (`PIX`, `CREDIT_CARD`, `DEBIT_CARD`) that confirms or fails the order |
 | `shared`    | exceptions and error handling used by every module                              |
 
 ## Endpoints
@@ -41,6 +42,8 @@ Every endpoint needs HTTP Basic authentication, except the customer sign-up. Any
 | `/admin/inventory/**` (read and set the stock)                   | ADMIN          |
 | `POST /orders` (place an order), `GET /orders/**` (own orders)   | CUSTOMER       |
 | `GET /admin/orders/**` (every order)                             | ADMIN          |
+| `POST /payments` (pay an own order), `GET /payments/{orderId}`   | CUSTOMER       |
+| `GET /admin/payments/{orderId}` (any payment)                    | ADMIN          |
 | Swagger UI and `/v3/api-docs`                                    | any profile    |
 
 The full contract is in the Swagger UI: `http://localhost:8080/swagger-ui.html`.
@@ -77,6 +80,10 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD=change-me ./mvnw spring-boot:run
 | `ALLOWED_HOST`   | `http://localhost:4200`                         | CORS allowed origin(s)                               |
 | `ADMIN_USERNAME` | (empty)                                         | initial ADMIN, created only if it does not exist yet |
 | `ADMIN_PASSWORD` | (empty)                                         | password of the initial ADMIN                        |
+| `PAYMENT_SIMULATOR_RESULT` | `APPROVE`                             | answer of every simulated payment: `APPROVE` or `REJECT` |
+
+Payments are simulated: there is no real gateway and no card data. The result comes only from
+`PAYMENT_SIMULATOR_RESULT`, never from the request, and switching it takes a restart.
 
 ## Build and Tests
 
@@ -95,7 +102,8 @@ result. The variables live in `http/http-client.env.json`; the admin credentials
 IDE, using the JetBrains HTTP Client CLI in Docker:
 
 ```bash
-./http/run.sh
+./http/run.sh                 # orders.http
+./http/run.sh payments.http   # needs the simulator approving (the default)
 ```
 
 If you wanna talk about something send me an email **elciotaira@gmail.com** with the subject **ORDER-REGISTRATION-API**
