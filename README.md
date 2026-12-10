@@ -104,6 +104,11 @@ every minute, releases reservations still held 15 minutes after reserving whose 
 request left its `Idempotency-Key` behind, the routine takes it over first (it waits while a request still holds
 it) and deletes it afterwards, so repeating the request places a new order instead of resuming one with no stock.
 
+Each stock document records which orders hold its reserved units (`holds`). Holding, giving back and consuming
+filter on that record, so each one moves the stock at most once per order, and the units of an order can be given
+back exactly even when the reservation stopped part way through. On start, the application records the holds of
+reservations made before this record existed.
+
 The times are under `app.payment.reconciliation` and `app.ordering.reconciliation` in `application.yml`; the
 tests turn the schedule off (`app.scheduling.enabled=false`) and run the routine directly.
 
