@@ -3,6 +3,7 @@ package com.brotherselectronics.orderregistration.ordering.services;
 import com.brotherselectronics.orderregistration.inventory.StockReservations;
 import com.brotherselectronics.orderregistration.ordering.OrderPayments;
 import com.brotherselectronics.orderregistration.ordering.OrderToPay;
+import com.brotherselectronics.orderregistration.ordering.PendingOrder;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
@@ -11,6 +12,8 @@ import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundExcep
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.CONFIRMED;
@@ -37,6 +40,14 @@ public class OrderPaymentService implements OrderPayments {
         return orderRepository.findByIdAndCustomerId(orderId, customerId)
                 .map(order -> new OrderToPay(order.getId(), order.getCustomerId(), order.getTotal(),
                         order.getStatus() == PENDING_PAYMENT));
+    }
+
+    @Override
+    public List<PendingOrder> findAwaitingPayment(Instant placedBefore) {
+        return orderRepository.findByStatusAndCreatedAtBeforeOrderByCreatedAtAsc(PENDING_PAYMENT, placedBefore)
+                .stream()
+                .map(order -> new PendingOrder(order.getId(), order.getCreatedAt()))
+                .toList();
     }
 
     @Override

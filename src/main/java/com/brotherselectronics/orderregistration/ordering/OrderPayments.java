@@ -1,5 +1,7 @@
 package com.brotherselectronics.orderregistration.ordering;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -13,6 +15,12 @@ public interface OrderPayments {
      * id, so trying ids reveals nothing.
      */
     Optional<OrderToPay> findCustomerOrder(String orderId, String customerId);
+
+    /**
+     * Orders still PENDING_PAYMENT that were placed before {@code placedBefore}, oldest first. A payment that
+     * stopped half way always leaves its order here, so the reconciliation starts from this short list.
+     */
+    List<PendingOrder> findAwaitingPayment(Instant placedBefore);
 
     /**
      * Payment approved: the reserved stock leaves the shelf and the order becomes CONFIRMED. Calling it again

@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.FieldNameConstants;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
@@ -24,12 +25,19 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @FieldNameConstants
 @Document("Orders")
-// serves GET /orders: one customer's orders, newest first (created by spring.data.mongodb.auto-index-creation)
-@CompoundIndex(name = Order.CUSTOMER_NEWEST_FIRST,
-        def = "{'" + Order.Fields.customerId + "': 1, '" + Order.Fields.createdAt + "': -1}")
+// created by spring.data.mongodb.auto-index-creation
+@CompoundIndexes({
+    // serves GET /orders: one customer's orders, newest first
+    @CompoundIndex(name = Order.CUSTOMER_NEWEST_FIRST,
+            def = "{'" + Order.Fields.customerId + "': 1, '" + Order.Fields.createdAt + "': -1}"),
+    // serves the payment reconciliation: orders still waiting for payment, oldest first
+    @CompoundIndex(name = Order.STATUS_OLDEST_FIRST,
+            def = "{'" + Order.Fields.status + "': 1, '" + Order.Fields.createdAt + "': 1}")
+})
 public class Order extends BaseEntityImp {
 
     public static final String CUSTOMER_NEWEST_FIRST = "customer_newest_first";
+    public static final String STATUS_OLDEST_FIRST = "status_oldest_first";
 
     private String customerId;
     private List<OrderItem> items;
