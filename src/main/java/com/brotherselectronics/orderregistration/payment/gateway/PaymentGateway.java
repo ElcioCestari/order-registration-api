@@ -6,7 +6,11 @@ import java.math.BigDecimal;
 
 /**
  * Port to whoever decides a charge. Today only {@link SimulatedPaymentGateway}; a real gateway would be another
- * adapter, and nothing else in the module would change.
+ * adapter.
+ *
+ * <p>A real gateway would also need a way to ask for a charge's status: the reconciliation rejects a payment left
+ * without an answer, which is safe only while no money moves. With real charges it would ask first, and reject
+ * only what the gateway never charged.
  */
 public interface PaymentGateway {
 

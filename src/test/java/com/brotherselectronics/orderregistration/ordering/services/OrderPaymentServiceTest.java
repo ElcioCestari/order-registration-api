@@ -6,6 +6,7 @@ import com.brotherselectronics.orderregistration.inventory.domain.entities.Inven
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
 import com.brotherselectronics.orderregistration.ordering.OrderToPay;
+import com.brotherselectronics.orderregistration.ordering.PendingOrder;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus;
@@ -19,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -77,6 +79,20 @@ class OrderPaymentServiceTest {
         service.markPaid("o1");
 
         assertThat(service.findCustomerOrder("o1", "customer-1").orElseThrow().awaitingPayment()).isFalse();
+    }
+
+    @Test
+    void findAwaitingPayment_returnsOnlyPendingOrdersPlacedBeforeTheTimeOldestFirst() {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        placeOrder("newer", "customer-1", 1, now.minusSeconds(120));
+        placeOrder("older", "customer-1", 1, now.minusSeconds(600));
+        placeOrder("recent", "customer-1", 1, now.minusSeconds(10));
+        placeOrder("paid", "customer-1", 1, now.minusSeconds(600));
+        service.markPaid("paid");
+
+        assertThat(service.findAwaitingPayment(now.minusSeconds(60))).containsExactly(
+                new PendingOrder("older", now.minusSeconds(600)),
+                new PendingOrder("newer", now.minusSeconds(120)));
     }
 
     @Test
@@ -212,10 +228,14 @@ class OrderPaymentServiceTest {
 
     /** As placing an order does it: 10 units on the shelf, {@code quantity} of them reserved for the order. */
     private void placeOrder(String orderId, String customerId, int quantity) {
+        placeOrder(orderId, customerId, quantity, Instant.now());
+    }
+
+    private void placeOrder(String orderId, String customerId, int quantity, Instant placedAt) {
         inventory.setPhysical("p1", 10);
         stockReservations.reserve(orderId, List.of(new ReservationItem("p1", quantity)));
         orders.insert(Order.place(orderId, customerId,
-                List.of(OrderItem.of("p1", "Mouse", UNIT_PRICE, quantity)), Instant.now()));
+                List.of(OrderItem.of("p1", "Mouse", UNIT_PRICE, quantity)), placedAt));
     }
 
     private OrderStatus statusOf(String orderId) {
