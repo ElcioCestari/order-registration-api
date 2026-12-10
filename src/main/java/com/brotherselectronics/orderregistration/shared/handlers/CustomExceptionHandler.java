@@ -4,6 +4,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.BadRequestExc
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
+import com.brotherselectronics.orderregistration.shared.exceptions.UnprocessableEntityException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -80,6 +81,18 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
                 .message(ex.getMessage())
                 .build();
         return new ResponseEntity<>(errorModel, CONFLICT);
+    }
+
+    @ExceptionHandler(value = UnprocessableEntityException.class)
+    @ResponseStatus(UNPROCESSABLE_ENTITY)
+    protected ResponseEntity<ErrorModel> handleUnprocessableEntityException(UnprocessableEntityException ex,
+                                                                             WebRequest request) {
+        var errorModel = ErrorModel.builder()
+                .httpStatus(UNPROCESSABLE_ENTITY)
+                .timestamp(now())
+                .message(ex.getMessage())
+                .build();
+        return new ResponseEntity<>(errorModel, UNPROCESSABLE_ENTITY);
     }
 
     @ExceptionHandler(value = ConstraintViolationException.class)
