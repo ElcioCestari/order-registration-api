@@ -1,8 +1,7 @@
 # order-registration-api
 
-This  project is the backend to [order-registration-front](https://github.com/ElcioCestari/order-registration-frontend) where I'm developing a software like an e-commerce. <br>
-The intention is put in practice my studies, it's not for to be commercial.
-<br>
+This project is the backend of [order-registration-front](https://github.com/ElcioCestari/order-registration-frontend),
+a software like an e-commerce. Its purpose is to put my studies into practice; it is not meant to be commercial.
 
 ## Documentation
 
@@ -10,11 +9,48 @@ Domain specification, requirements and architecture decisions (ADRs) are in [`do
 
 ## Technologies
 
-* Java 17 / Spring Boot 2.7
+* Java 21 / Spring Boot 4.1
+* Spring Modulith: a modular monolith whose module boundaries are verified by a test (`ModularityTest`)
+* Spring Security with HTTP Basic authentication
 * database: **MongoDB**
 * cache: **Redis** (the application refuses to start if Redis is not reachable)
+* API docs: springdoc-openapi (Swagger UI)
+* tests: JUnit 5, Testcontainers (MongoDB and Redis), Checkstyle
+
+## Modules
+
+| Module      | Responsibility                                                                  |
+|-------------|---------------------------------------------------------------------------------|
+| `identity`  | users, customer sign-up, login and profiles (`ADMIN`, `CUSTOMER`)               |
+| `catalog`   | products (`ACTIVE`/`INACTIVE`, sale and cost price) and categories               |
+| `inventory` | stock per product and stock reservations (reserve, confirm, release) per order  |
+| `ordering`  | orders placed by customers, priced on the server, with stock reserved           |
+| `shared`    | exceptions and error handling used by every module                              |
+
+## Endpoints
+
+Every endpoint needs HTTP Basic authentication, except the customer sign-up. Anything not listed below is denied.
+
+| Endpoint                                                         | Who            |
+|------------------------------------------------------------------|----------------|
+| `POST /users/sign-up`                                            | anyone         |
+| `POST /users/login`                                              | any profile    |
+| `/users/**`                                                      | ADMIN          |
+| `GET /products/**`, `GET /categories/**` (no cost price)         | any profile    |
+| `/admin/products/**` (create, edit, activate, deactivate)        | ADMIN          |
+| `/admin/inventory/**` (read and set the stock)                   | ADMIN          |
+| `POST /orders` (place an order), `GET /orders/**` (own orders)   | CUSTOMER       |
+| `GET /admin/orders/**` (every order)                             | ADMIN          |
+| Swagger UI and `/v3/api-docs`                                    | any profile    |
+
+The full contract is in the Swagger UI: `http://localhost:8080/swagger-ui.html`.
 
 ## How to Run
+
+Requirements: JDK 21 or newer and Docker.
+
+The first ADMIN user is created on startup from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Copy
+[`.env.example`](.env.example) to `.env` and fill them in; Docker Compose reads `.env` automatically.
 
 ### Everything with Docker Compose
 
@@ -23,28 +59,43 @@ docker compose up --build
 ```
 
 This starts MongoDB, Redis and the API on `http://localhost:8080`.
-Swagger UI: `http://localhost:8080/swagger-ui.html`
 
 ### API locally, infrastructure in Docker
 
 ```bash
 docker compose up -d mongodb redis
-./mvnw spring-boot:run
+ADMIN_USERNAME=admin ADMIN_PASSWORD=change-me ./mvnw spring-boot:run
 ```
 
 ### Environment variables
 
-| Variable       | Default                                         | Description                  |
-|----------------|-------------------------------------------------|------------------------------|
-| `MONGODB_URI`  | `mongodb://localhost:27017/order-registration`  | MongoDB connection string    |
-| `REDIS_HOST`   | `localhost`                                     | Redis host                   |
-| `REDIS_PORT`   | `6379`                                          | Redis port                   |
-| `ALLOWED_HOST` | `http://localhost:4200`                         | CORS allowed origin(s)       |
+| Variable         | Default                                         | Description                                          |
+|------------------|-------------------------------------------------|------------------------------------------------------|
+| `MONGODB_URI`    | `mongodb://localhost:27017/order-registration`  | MongoDB connection string                            |
+| `REDIS_HOST`     | `localhost`                                     | Redis host                                           |
+| `REDIS_PORT`     | `6379`                                          | Redis port                                           |
+| `ALLOWED_HOST`   | `http://localhost:4200`                         | CORS allowed origin(s)                               |
+| `ADMIN_USERNAME` | (empty)                                         | initial ADMIN, created only if it does not exist yet |
+| `ADMIN_PASSWORD` | (empty)                                         | password of the initial ADMIN                        |
 
-### Build
+## Build and Tests
 
 ```bash
-./mvnw clean package
+./mvnw clean verify
 ```
 
-If you wanna talk about something send me a email **elciotaira@gmail.com** with the subject **ORDER-REGISTRATION-API**
+Runs the tests and Checkstyle. Most tests start MongoDB and Redis with Testcontainers, so Docker must be running;
+without it only the unit tests pass. To build without tests: `./mvnw clean package -DskipTests`.
+
+### HTTP requests
+
+[`http/`](http) has requests for IntelliJ's HTTP Client that exercise a running API, each one checking its own
+result. The variables live in `http/http-client.env.json`; the admin credentials go in
+`http/http-client.private.env.json` (git-ignored), with `adminUser` and `adminPassword`. To run them without the
+IDE, using the JetBrains HTTP Client CLI in Docker:
+
+```bash
+./http/run.sh
+```
+
+If you wanna talk about something send me an email **elciotaira@gmail.com** with the subject **ORDER-REGISTRATION-API**
