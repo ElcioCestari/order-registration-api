@@ -121,7 +121,7 @@ class OrderControllerTest {
         mouse.setUnitPurchaseSale(new BigDecimal("99.00"));
         products.save(mouse);
 
-        mockMvc.perform(get(PATH + "/" + id).with(user("admin").authorities(new SimpleGrantedAuthority("ADMIN"))))
+        mockMvc.perform(get("/admin/orders/" + id).with(user("admin").authorities(new SimpleGrantedAuthority("ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].unitPrice").value(25.90));
     }

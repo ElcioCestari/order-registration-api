@@ -120,15 +120,15 @@ class AuthorizationRulesTest {
             GET,    /admin/inventory/some-id, ANONYMOUS, 401
             PATCH,  /admin/inventory/some-id, ADMIN,    allowed
             PATCH,  /admin/inventory/some-id, CUSTOMER, 403
-            # Ordering: CUSTOMER places, ADMIN reads (own orders come in step 12)
+            # Ordering: /orders is the customer's side, /admin/orders reads every order
             POST,   /orders,                 CUSTOMER,  allowed
             POST,   /orders,                 ADMIN,     403
             POST,   /orders,                 ANONYMOUS, 401
-            GET,    /orders,                 ADMIN,     allowed
-            GET,    /orders,                 CUSTOMER,  403
-            GET,    /orders,                 ANONYMOUS, 401
-            GET,    /orders/some-id,         ADMIN,     allowed
-            GET,    /orders/some-id,         CUSTOMER,  403
+            GET,    /admin/orders,           ADMIN,     allowed
+            GET,    /admin/orders,           CUSTOMER,  403
+            GET,    /admin/orders,           ANONYMOUS, 401
+            GET,    /admin/orders/some-id,   ADMIN,     allowed
+            GET,    /admin/orders/some-id,   CUSTOMER,  403
             # Orders are never edited or deleted
             PUT,    /orders/some-id,         ADMIN,     403
             DELETE, /orders/some-id,         ADMIN,     403

@@ -11,11 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.security.Principal;
-import java.util.List;
 
-import static org.springframework.http.ResponseEntity.ok;
-
-/** Placing is for the CUSTOMER, reading for the ADMIN (see SecurityConfig); orders are never edited. */
+/** The customer's side of orders (see SecurityConfig); every order is read under /admin/orders. */
 @RestController
 @RequestMapping("/orders")
 @RequiredArgsConstructor
@@ -27,15 +24,5 @@ public class OrderController implements OrderControllerSwagger {
     public ResponseEntity<OrderResponseDTO> place(Principal principal, @Valid @RequestBody OrderRequestDTO request) {
         OrderResponseDTO order = service.place(principal.getName(), request);
         return ResponseEntity.created(URI.create("/orders/" + order.id())).body(order);
-    }
-
-    @GetMapping
-    public ResponseEntity<List<OrderResponseDTO>> findAll() {
-        return ok(service.findAll());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<OrderResponseDTO> findById(@PathVariable("id") String id) {
-        return ok(service.findById(id));
     }
 }

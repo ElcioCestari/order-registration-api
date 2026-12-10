@@ -8,8 +8,10 @@ import com.brotherselectronics.orderregistration.inventory.ReservationResult;
 import com.brotherselectronics.orderregistration.inventory.StockReservations;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderLimits;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderPageRequest;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
@@ -17,6 +19,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.BadRequestExc
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -64,10 +67,13 @@ public class OrderService {
         return OrderResponseDTO.from(orderRepository.insert(order));
     }
 
-    public List<OrderResponseDTO> findAll() {
-        return orderRepository.findAll().stream().map(OrderResponseDTO::from).toList();
+    /** ADMIN: every order, newest first, optionally filtered by status and/or customer. */
+    public Page<OrderResponseDTO> findAll(OrderStatus status, String customerId, int page, int size) {
+        return orderRepository.findAll(status, customerId, OrderPageRequest.newestFirst(page, size))
+                .map(OrderResponseDTO::from);
     }
 
+    /** ADMIN: any order. */
     public OrderResponseDTO findById(String id) {
         return orderRepository.findById(id)
                 .map(OrderResponseDTO::from)
