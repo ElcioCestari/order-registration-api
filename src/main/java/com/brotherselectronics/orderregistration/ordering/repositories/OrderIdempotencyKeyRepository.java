@@ -12,4 +12,7 @@ public interface OrderIdempotencyKeyRepository
         extends MongoRepository<OrderIdempotencyKey, String>, OrderIdempotencyKeyRepositoryCustom {
 
     Optional<OrderIdempotencyKey> findByCustomerIdAndKey(String customerId, String key);
+
+    /** The key that chose this order id, if it has not expired. */
+    Optional<OrderIdempotencyKey> findByOrderId(String orderId);
 }

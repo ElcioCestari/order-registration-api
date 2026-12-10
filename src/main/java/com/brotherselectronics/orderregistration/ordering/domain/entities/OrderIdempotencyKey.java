@@ -29,6 +29,7 @@ public class OrderIdempotencyKey {
 
     public static final String CUSTOMER_KEY = "customer_key";
     public static final String EXPIRES_24H = "expires_24h";
+    public static final String ORDER_ID = "order_id";
 
     @Id
     private String id;
@@ -36,7 +37,11 @@ public class OrderIdempotencyKey {
     private String key;
     /** SHA-256 of the items, so the same key with other items can be told apart. */
     private String requestHash;
-    /** Chosen with the key, so resuming an interrupted request places the very same order. */
+    /**
+     * Chosen with the key, so resuming an interrupted request places the very same order. Indexed for the
+     * reconciliation, which finds the key of a reservation left without an order.
+     */
+    @Indexed(name = ORDER_ID)
     private String orderId;
     private Status status;
     @Indexed(name = EXPIRES_24H, expireAfter = "24h")

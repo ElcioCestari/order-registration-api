@@ -23,6 +23,11 @@ app:
   inventory:
     # How long reserved stock waits for payment; past it, the reservation may be released (step 15)
     reservation-ttl: 15m
+  ordering:
+    # Step 15.3: releases stock held for orders that were never saved
+    reconciliation:
+      # How often the routine runs (ISO-8601)
+      interval: PT1M
   payment:
     simulator:
       # Answer of every simulated charge: APPROVE or REJECT. Comes from here only, never from the request
