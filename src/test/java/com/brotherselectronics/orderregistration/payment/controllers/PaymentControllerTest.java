@@ -283,7 +283,8 @@ class PaymentControllerTest {
 
     /** Places an order of 2 mice (51.80) through the API, as the customer would. */
     private String placeOrderOfTwoMice() throws Exception {
-        String body = mockMvc.perform(post("/orders").with(asCustomer(customer)).contentType(APPLICATION_JSON)
+        String body = mockMvc.perform(post("/orders").with(asCustomer(customer))
+                        .header("Idempotency-Key", UUID.randomUUID().toString()).contentType(APPLICATION_JSON)
                         .content("""
                                 {"items":[{"productId":"%s","quantity":2}]}""".formatted(mouse.getId())))
                 .andExpect(status().isCreated())

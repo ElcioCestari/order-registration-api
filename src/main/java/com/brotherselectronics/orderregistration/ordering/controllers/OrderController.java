@@ -1,6 +1,7 @@
 package com.brotherselectronics.orderregistration.ordering.controllers;
 
 import com.brotherselectronics.orderregistration.ordering.controllers.docs.OrderControllerSwagger;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderLimits;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
 import com.brotherselectronics.orderregistration.ordering.services.OrderService;
@@ -24,8 +25,10 @@ public class OrderController implements OrderControllerSwagger {
     private final OrderService service;
 
     @PostMapping
-    public ResponseEntity<OrderResponseDTO> place(Principal principal, @RequestBody OrderRequestDTO request) {
-        OrderResponseDTO order = service.place(principal.getName(), request);
+    public ResponseEntity<OrderResponseDTO> place(Principal principal,
+                                                  @RequestHeader(OrderLimits.IDEMPOTENCY_KEY) String idempotencyKey,
+                                                  @RequestBody OrderRequestDTO request) {
+        OrderResponseDTO order = service.place(principal.getName(), idempotencyKey, request);
         return ResponseEntity.created(URI.create("/orders/" + order.id())).body(order);
     }
 
