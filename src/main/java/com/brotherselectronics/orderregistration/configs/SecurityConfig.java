@@ -56,6 +56,7 @@ public class SecurityConfig {
                         // Ordering: /orders is the customer's side (place, own orders); /admin/orders reads every
                         // order. Orders are never edited or deleted, so PUT/DELETE fall to denyAll.
                         .requestMatchers(POST, "/orders").hasAuthority(CUSTOMER.name())
+                        .requestMatchers(GET, "/orders", "/orders/**").hasAuthority(CUSTOMER.name())
                         .requestMatchers(GET, "/admin/orders", "/admin/orders/**").hasAuthority(ADMIN.name())
 
                         .anyRequest().denyAll())

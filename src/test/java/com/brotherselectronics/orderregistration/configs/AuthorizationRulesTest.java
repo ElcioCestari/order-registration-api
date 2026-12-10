@@ -124,6 +124,11 @@ class AuthorizationRulesTest {
             POST,   /orders,                 CUSTOMER,  allowed
             POST,   /orders,                 ADMIN,     403
             POST,   /orders,                 ANONYMOUS, 401
+            GET,    /orders,                 CUSTOMER,  allowed
+            GET,    /orders,                 ADMIN,     403
+            GET,    /orders,                 ANONYMOUS, 401
+            GET,    /orders/some-id,         CUSTOMER,  allowed
+            GET,    /orders/some-id,         ADMIN,     403
             GET,    /admin/orders,           ADMIN,     allowed
             GET,    /admin/orders,           CUSTOMER,  403
             GET,    /admin/orders,           ANONYMOUS, 401

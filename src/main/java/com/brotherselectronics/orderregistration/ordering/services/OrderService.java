@@ -50,8 +50,7 @@ public class OrderService {
      * @throws ConflictException   a product lacks stock
      */
     public OrderResponseDTO place(String username, OrderRequestDTO request) {
-        String customerId = userDirectory.findIdByUsername(username)
-                .orElseThrow(() -> new NotFoundException("No user named " + username));
+        String customerId = customerIdOf(username);
         Map<String, Integer> quantities = addUpRepeatedProducts(request.items());
         List<OrderItem> items = priceFromCatalog(quantities);
 
@@ -67,6 +66,22 @@ public class OrderService {
         return OrderResponseDTO.from(orderRepository.insert(order));
     }
 
+    /** CUSTOMER: their own orders, newest first. */
+    public Page<OrderResponseDTO> findMine(String username, int page, int size) {
+        return orderRepository.findByCustomerId(customerIdOf(username), OrderPageRequest.newestFirst(page, size))
+                .map(OrderResponseDTO::from);
+    }
+
+    /**
+     * CUSTOMER: one of their own orders. Another customer's order answers exactly like an unknown id (404), so
+     * trying ids reveals nothing about which orders exist.
+     */
+    public OrderResponseDTO findMine(String username, String id) {
+        return orderRepository.findByIdAndCustomerId(id, customerIdOf(username))
+                .map(OrderResponseDTO::from)
+                .orElseThrow(() -> orderNotFound(id));
+    }
+
     /** ADMIN: every order, newest first, optionally filtered by status and/or customer. */
     public Page<OrderResponseDTO> findAll(OrderStatus status, String customerId, int page, int size) {
         return orderRepository.findAll(status, customerId, OrderPageRequest.newestFirst(page, size))
@@ -77,7 +92,16 @@ public class OrderService {
     public OrderResponseDTO findById(String id) {
         return orderRepository.findById(id)
                 .map(OrderResponseDTO::from)
-                .orElseThrow(() -> new NotFoundException("Order not found with id: " + id));
+                .orElseThrow(() -> orderNotFound(id));
+    }
+
+    private String customerIdOf(String username) {
+        return userDirectory.findIdByUsername(username)
+                .orElseThrow(() -> new NotFoundException("No user named " + username));
+    }
+
+    private static NotFoundException orderNotFound(String id) {
+        return new NotFoundException("Order not found with id: " + id);
     }
 
     /** Same rule as the inventory: a repeated product becomes one line, in the order it first appears. */
