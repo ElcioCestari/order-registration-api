@@ -24,6 +24,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 2}]}
 

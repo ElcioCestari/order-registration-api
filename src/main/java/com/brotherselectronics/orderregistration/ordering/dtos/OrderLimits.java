@@ -7,6 +7,10 @@ public final class OrderLimits {
     public static final int MAX_ITEMS = 50;
     /** Units of one product, also after a repeated product is added up. */
     public static final int MAX_QUANTITY = 999;
+    /** Header that makes POST /orders safe to repeat (step 14). */
+    public static final String IDEMPOTENCY_KEY = "Idempotency-Key";
+    /** Characters of an Idempotency-Key; a UUID (36) fits. */
+    public static final int MAX_IDEMPOTENCY_KEY_LENGTH = 64;
 
     private OrderLimits() {
     }

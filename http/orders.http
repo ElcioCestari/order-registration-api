@@ -1,8 +1,9 @@
-# Steps 11-12 — placing orders and reading them (IntelliJ HTTP Client).
+# Steps 11, 12 and 14 — placing orders, reading them and retrying with an Idempotency-Key (IntelliJ HTTP Client).
 # Run with the "local" environment. Every variable comes from outside this file:
 #   http-client.env.json          baseUrl, customerUser/customerPassword, otherCustomerUser/otherCustomerPassword,
 #                                 productId (an ACTIVE product)
 #   http-client.private.env.json  adminUser, adminPassword (git-ignored)
+# Every POST /orders sends a new Idempotency-Key ({{$random.uuid}}), except the retries at the end.
 # Each request checks its own result; see the "Tests" tab of the run.
 
 ### 1. ADMIN sets the stock of the product to 10 units (409 if more than 10 are already reserved)
@@ -23,6 +24,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 2}]}
 
@@ -67,6 +69,7 @@ Authorization: Basic {{adminUser}} {{adminPassword}}
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {
   "items": [{"productId": "{{productId}}", "quantity": 1, "unitPrice": 0.01}],
@@ -88,6 +91,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 1}, {"productId": "{{productId}}", "quantity": 1}]}
 
@@ -103,6 +107,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 999}]}
 
@@ -116,6 +121,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "does-not-exist", "quantity": 1}]}
 
@@ -130,6 +136,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": []}
 
@@ -143,6 +150,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 1000}]}
 
@@ -156,6 +164,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 0}]}
 
@@ -169,6 +178,7 @@ Content-Type: application/json
 POST {{baseUrl}}/orders
 Authorization: Basic {{adminUser}} {{adminPassword}}
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 1}]}
 
@@ -274,11 +284,71 @@ Authorization: Basic {{adminUser}} {{adminPassword}}
 ### 16. No login -> 401
 POST {{baseUrl}}/orders
 Content-Type: application/json
+Idempotency-Key: {{$random.uuid}}
 
 {"items": [{"productId": "{{productId}}", "quantity": 1}]}
 
 > {%
     client.test("401", function () {
         client.assert(response.status === 401, "status " + response.status);
+    });
+%}
+
+### 17. No Idempotency-Key -> 400, nothing reserved
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 1}]}
+
+> {%
+    client.test("400 without the key", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+    // one key for the retries below, new on every run
+    client.global.set("retryKey", "retry-" + Date.now());
+%}
+
+### 18. First request with the key -> 201
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+Idempotency-Key: {{retryKey}}
+
+{"items": [{"productId": "{{productId}}", "quantity": 1}]}
+
+> {%
+    client.test("201, a new order", function () {
+        client.assert(response.status === 201, "status " + response.status);
+    });
+    client.global.set("retryOrderId", response.body.id);
+%}
+
+### 19. Same key, same items (a retry after a lost response) -> 201 with the same order, no second order
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+Idempotency-Key: {{retryKey}}
+
+{"items": [{"productId": "{{productId}}", "quantity": 1}]}
+
+> {%
+    client.test("201 with the order of the first request", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.id === client.global.get("retryOrderId"), "id " + response.body.id);
+    });
+%}
+
+### 20. Same key, other items -> 422
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+Idempotency-Key: {{retryKey}}
+
+{"items": [{"productId": "{{productId}}", "quantity": 3}]}
+
+> {%
+    client.test("422 for a key reused with other items", function () {
+        client.assert(response.status === 422, "status " + response.status);
     });
 %}

@@ -274,7 +274,8 @@ class OrderControllerTest {
     }
 
     private ResultActions placeAsCustomer(String body) throws Exception {
-        return mockMvc.perform(post(PATH).with(asCustomer()).contentType(APPLICATION_JSON).content(body));
+        return mockMvc.perform(post(PATH).with(asCustomer()).header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(APPLICATION_JSON).content(body));
     }
 
     private RequestPostProcessor asCustomer() {
