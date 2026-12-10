@@ -14,4 +14,6 @@ public interface StockReservationRepository
 
     /** Reservations in a status whose expiry is before {@code expiresBefore} (served by status_expires). */
     List<StockReservation> findByStatusAndExpiresAtBefore(ReservationStatus status, Instant expiresBefore);
+
+    List<StockReservation> findByStatus(ReservationStatus status);
 }

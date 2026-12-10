@@ -30,7 +30,8 @@ import static com.brotherselectronics.orderregistration.inventory.domain.entitie
  * and a failure part way through is undone by compensation (giving back what was already held).
  *
  * <p>Known limit: if the process dies between holding items and marking the reservation, the held units stay
- * held under a RESERVING reservation. Step 15 (reconciliation) and step 16 (compensation × transaction) cover it.
+ * held under a RESERVING reservation. Each stock document records which orders hold its units, so they can be
+ * given back exactly; the routine that does it comes in step 16.2.
  */
 @Service
 public class StockReservationService implements StockReservations {
@@ -69,8 +70,8 @@ public class StockReservationService implements StockReservations {
 
         List<Line> held = new ArrayList<>();
         for (Line line : reservation.getLines()) {
-            if (!inventory.reserve(line.productId(), line.quantity())) {
-                held.forEach(h -> inventory.unreserve(h.productId(), h.quantity()));
+            if (!inventory.reserve(line.productId(), orderId, line.quantity())) {
+                held.forEach(h -> inventory.unreserve(h.productId(), orderId, h.quantity()));
                 reservations.markFailed(orderId, line.productId());
                 return new ReservationResult.OutOfStock(line.productId());
             }
@@ -85,7 +86,7 @@ public class StockReservationService implements StockReservations {
         StockReservation reservation = find(orderId);
         // only the caller that moves RESERVED -> RELEASED gives the stock back, so it goes back exactly once
         if (reservations.transition(orderId, RESERVED, RELEASED)) {
-            reservation.getLines().forEach(line -> inventory.unreserve(line.productId(), line.quantity()));
+            reservation.getLines().forEach(line -> inventory.unreserve(line.productId(), orderId, line.quantity()));
             return;
         }
         switch (find(orderId).getStatus()) {
@@ -103,7 +104,7 @@ public class StockReservationService implements StockReservations {
         StockReservation reservation = find(orderId);
         // only the caller that moves RESERVED -> CONFIRMED takes the units off the shelf, exactly once
         if (reservations.transition(orderId, RESERVED, CONFIRMED)) {
-            reservation.getLines().forEach(line -> inventory.consume(line.productId(), line.quantity()));
+            reservation.getLines().forEach(line -> inventory.consume(line.productId(), orderId, line.quantity()));
             return;
         }
         switch (find(orderId).getStatus()) {

@@ -2,7 +2,9 @@ package com.brotherselectronics.orderregistration.inventory.repositories;
 
 import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem;
 import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem.Fields;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem.Hold;
 import lombok.RequiredArgsConstructor;
+import org.bson.Document;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -27,6 +29,10 @@ import static org.springframework.data.mongodb.core.query.Query.query;
  */
 @RequiredArgsConstructor
 class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
+
+    private static final String HOLD_ORDER_ID_IN_ELEMENT = "orderId";
+    private static final String HOLD_QUANTITY_IN_ELEMENT = "quantity";
+    private static final String HOLD_ORDER_ID = Fields.holds + "." + HOLD_ORDER_ID_IN_ELEMENT;
 
     private final MongoTemplate mongoTemplate;
 
@@ -57,27 +63,55 @@ class InventoryRepositoryCustomImpl implements InventoryRepositoryCustom {
     }
 
     @Override
-    public boolean reserve(String productId, int quantity) {
+    public boolean reserve(String productId, String orderId, int quantity) {
+        boolean heldNow = mongoTemplate.updateFirst(
+                query(where(Fields.productId).is(productId).and(Fields.available).gte(quantity)
+                        .and(HOLD_ORDER_ID).ne(orderId)),
+                new Update().inc(Fields.available, -quantity).inc(Fields.reserved, quantity)
+                        .push(Fields.holds, new Hold(orderId, quantity)),
+                InventoryItem.class).getModifiedCount() == 1;
+        // no match also when an earlier call already held them: the order holds the units either way
+        return heldNow || mongoTemplate.exists(heldBy(productId, orderId, quantity), InventoryItem.class);
+    }
+
+    @Override
+    public boolean unreserve(String productId, String orderId, int quantity) {
         return mongoTemplate.updateFirst(
-                query(where(Fields.productId).is(productId).and(Fields.available).gte(quantity)),
-                new Update().inc(Fields.available, -quantity).inc(Fields.reserved, quantity),
+                heldBy(productId, orderId, quantity),
+                new Update().inc(Fields.reserved, -quantity).inc(Fields.available, quantity)
+                        .pull(Fields.holds, holdOf(orderId)),
                 InventoryItem.class).getModifiedCount() == 1;
     }
 
     @Override
-    public void unreserve(String productId, int quantity) {
-        // the filter keeps reserved from going negative if a bug ever gave back more than was held
-        mongoTemplate.updateFirst(
-                query(where(Fields.productId).is(productId).and(Fields.reserved).gte(quantity)),
-                new Update().inc(Fields.reserved, -quantity).inc(Fields.available, quantity),
-                InventoryItem.class);
+    public boolean consume(String productId, String orderId, int quantity) {
+        return mongoTemplate.updateFirst(
+                heldBy(productId, orderId, quantity),
+                new Update().inc(Fields.reserved, -quantity).inc(Fields.physical, -quantity)
+                        .pull(Fields.holds, holdOf(orderId)),
+                InventoryItem.class).getModifiedCount() == 1;
     }
 
     @Override
-    public void consume(String productId, int quantity) {
+    public void recordHold(String productId, String orderId, int quantity) {
         mongoTemplate.updateFirst(
-                query(where(Fields.productId).is(productId).and(Fields.reserved).gte(quantity)),
-                new Update().inc(Fields.reserved, -quantity).inc(Fields.physical, -quantity),
+                query(where(Fields.productId).is(productId).and(HOLD_ORDER_ID).ne(orderId)),
+                new Update().push(Fields.holds, new Hold(orderId, quantity)),
                 InventoryItem.class);
+    }
+
+    /**
+     * The product's stock while the order holds exactly {@code quantity} of it. The reserved filter keeps reserved
+     * from going negative if the holds and the counter ever disagreed.
+     */
+    private static Query heldBy(String productId, String orderId, int quantity) {
+        return query(where(Fields.productId).is(productId).and(Fields.reserved).gte(quantity)
+                .and(Fields.holds).elemMatch(
+                        where(HOLD_ORDER_ID_IN_ELEMENT).is(orderId).and(HOLD_QUANTITY_IN_ELEMENT).is(quantity)));
+    }
+
+    /** {@code $pull} condition: the order's entry in the holds. */
+    private static Document holdOf(String orderId) {
+        return new Document(HOLD_ORDER_ID_IN_ELEMENT, orderId);
     }
 }
