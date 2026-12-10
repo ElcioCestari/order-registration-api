@@ -12,6 +12,8 @@ services:
       # Initial admin, read from .env (see .env.example)
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Answer of the payment simulator: APPROVE (default) or REJECT
+      PAYMENT_SIMULATOR_RESULT: ${PAYMENT_SIMULATOR_RESULT:-APPROVE}
     depends_on:
       mongodb:
         condition: service_healthy
