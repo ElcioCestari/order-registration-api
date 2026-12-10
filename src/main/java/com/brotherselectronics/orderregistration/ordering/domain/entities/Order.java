@@ -5,6 +5,8 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+import lombok.experimental.FieldNameConstants;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
@@ -20,8 +22,14 @@ import java.util.List;
 @ToString
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@FieldNameConstants
 @Document("Orders")
+// serves GET /orders: one customer's orders, newest first (created by spring.data.mongodb.auto-index-creation)
+@CompoundIndex(name = Order.CUSTOMER_NEWEST_FIRST,
+        def = "{'" + Order.Fields.customerId + "': 1, '" + Order.Fields.createdAt + "': -1}")
 public class Order extends BaseEntityImp {
+
+    public static final String CUSTOMER_NEWEST_FIRST = "customer_newest_first";
 
     private String customerId;
     private List<OrderItem> items;

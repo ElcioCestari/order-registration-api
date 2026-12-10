@@ -1,6 +1,7 @@
-# Step 11 — server-side orders (IntelliJ HTTP Client).
+# Steps 11-12 — placing orders and reading them (IntelliJ HTTP Client).
 # Run with the "local" environment. Every variable comes from outside this file:
-#   http-client.env.json          baseUrl, customerUser, customerPassword, productId (an ACTIVE product)
+#   http-client.env.json          baseUrl, customerUser/customerPassword, otherCustomerUser/otherCustomerPassword,
+#                                 productId (an ACTIVE product)
 #   http-client.private.env.json  adminUser, adminPassword (git-ignored)
 # Each request checks its own result; see the "Tests" tab of the run.
 
@@ -47,14 +48,18 @@ Authorization: Basic {{adminUser}} {{adminPassword}}
     });
 %}
 
-### 4. ADMIN lists every order
-GET {{baseUrl}}/orders
+### 4. ADMIN lists every order, newest first (paged)
+GET {{baseUrl}}/admin/orders?size=20
 Authorization: Basic {{adminUser}} {{adminPassword}}
 
 > {%
-    client.test("200 with at least one order", function () {
+    client.test("200 with at least one order, newest first", function () {
         client.assert(response.status === 200, "status " + response.status);
-        client.assert(response.body.length > 0, "no orders");
+        var orders = response.body.content;
+        client.assert(orders.length > 0, "no orders");
+        for (var i = 1; i < orders.length; i++) {
+            client.assert(orders[i - 1].createdAt >= orders[i].createdAt, "not newest first at " + i);
+        }
     });
 %}
 
@@ -173,8 +178,68 @@ Content-Type: application/json
     });
 %}
 
-### 13. CUSTOMER cannot list orders yet (own orders come in step 12) -> 403
+### 13. CUSTOMER lists only their own orders
 GET {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+
+> {%
+    client.test("200, at least one order, all from one customer", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        var orders = response.body.content;
+        client.assert(orders.length > 0, "no orders: run requests 2, 5 and 6 first");
+        for (var i = 0; i < orders.length; i++) {
+            client.assert(orders[i].customerId === orders[0].customerId, "order of another customer: " + orders[i].id);
+        }
+    });
+%}
+
+### 13b. Another customer does not see the first customer's orders
+GET {{baseUrl}}/orders
+Authorization: Basic {{otherCustomerUser}} {{otherCustomerPassword}}
+
+> {%
+    client.test("200, only orders of this customer (none placed by this file)", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.content.length === 0, "found " + response.body.content.length + " orders");
+    });
+%}
+
+### 13c. An order id that is not the customer's -> 404, same as an unknown id
+GET {{baseUrl}}/orders/does-not-exist
+Authorization: Basic {{customerUser}} {{customerPassword}}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status " + response.status);
+    });
+%}
+
+### 13d. ADMIN filters orders by status
+GET {{baseUrl}}/admin/orders?status=PENDING_PAYMENT&size=100
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    client.test("only PENDING_PAYMENT", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        var orders = response.body.content;
+        for (var i = 0; i < orders.length; i++) {
+            client.assert(orders[i].status === "PENDING_PAYMENT", "status " + orders[i].status);
+        }
+    });
+%}
+
+### 13e. "My orders" is the customer's side: ADMIN -> 403
+GET {{baseUrl}}/orders
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    client.test("403", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 13f. Every order is ADMIN only: CUSTOMER -> 403
+GET {{baseUrl}}/admin/orders
 Authorization: Basic {{customerUser}} {{customerPassword}}
 
 > {%

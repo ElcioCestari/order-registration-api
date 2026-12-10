@@ -8,8 +8,10 @@ import com.brotherselectronics.orderregistration.inventory.ReservationResult;
 import com.brotherselectronics.orderregistration.inventory.StockReservations;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderItemRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderLimits;
+import com.brotherselectronics.orderregistration.ordering.dtos.OrderPageRequest;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderRequestDTO;
 import com.brotherselectronics.orderregistration.ordering.dtos.OrderResponseDTO;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
@@ -17,6 +19,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.BadRequestExc
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -47,8 +50,7 @@ public class OrderService {
      * @throws ConflictException   a product lacks stock
      */
     public OrderResponseDTO place(String username, OrderRequestDTO request) {
-        String customerId = userDirectory.findIdByUsername(username)
-                .orElseThrow(() -> new NotFoundException("No user named " + username));
+        String customerId = customerIdOf(username);
         Map<String, Integer> quantities = addUpRepeatedProducts(request.items());
         List<OrderItem> items = priceFromCatalog(quantities);
 
@@ -64,14 +66,42 @@ public class OrderService {
         return OrderResponseDTO.from(orderRepository.insert(order));
     }
 
-    public List<OrderResponseDTO> findAll() {
-        return orderRepository.findAll().stream().map(OrderResponseDTO::from).toList();
+    /** CUSTOMER: their own orders, newest first. */
+    public Page<OrderResponseDTO> findMine(String username, int page, int size) {
+        return orderRepository.findByCustomerId(customerIdOf(username), OrderPageRequest.newestFirst(page, size))
+                .map(OrderResponseDTO::from);
     }
 
+    /**
+     * CUSTOMER: one of their own orders. Another customer's order answers exactly like an unknown id (404), so
+     * trying ids reveals nothing about which orders exist.
+     */
+    public OrderResponseDTO findMine(String username, String id) {
+        return orderRepository.findByIdAndCustomerId(id, customerIdOf(username))
+                .map(OrderResponseDTO::from)
+                .orElseThrow(() -> orderNotFound(id));
+    }
+
+    /** ADMIN: every order, newest first, optionally filtered by status and/or customer. */
+    public Page<OrderResponseDTO> findAll(OrderStatus status, String customerId, int page, int size) {
+        return orderRepository.findAll(status, customerId, OrderPageRequest.newestFirst(page, size))
+                .map(OrderResponseDTO::from);
+    }
+
+    /** ADMIN: any order. */
     public OrderResponseDTO findById(String id) {
         return orderRepository.findById(id)
                 .map(OrderResponseDTO::from)
-                .orElseThrow(() -> new NotFoundException("Order not found with id: " + id));
+                .orElseThrow(() -> orderNotFound(id));
+    }
+
+    private String customerIdOf(String username) {
+        return userDirectory.findIdByUsername(username)
+                .orElseThrow(() -> new NotFoundException("No user named " + username));
+    }
+
+    private static NotFoundException orderNotFound(String id) {
+        return new NotFoundException("Order not found with id: " + id);
     }
 
     /** Same rule as the inventory: a repeated product becomes one line, in the order it first appears. */
