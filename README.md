@@ -46,6 +46,10 @@ Every endpoint needs HTTP Basic authentication, except the customer sign-up. Any
 | `GET /admin/payments/{orderId}` (any payment)                    | ADMIN          |
 | Swagger UI and `/v3/api-docs`                                    | any profile    |
 
+`POST /orders` requires an `Idempotency-Key` header: a new value (a UUID) for each purchase, sent again unchanged
+to retry it. Repeating a request with the same key within 24 hours answers the order it already created instead of
+placing another; the same key with other items is a 422, and a key whose first request is still running is a 409.
+
 The full contract is in the Swagger UI: `http://localhost:8080/swagger-ui.html`.
 
 ## How to Run
