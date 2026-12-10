@@ -10,7 +10,7 @@ Domain specification, requirements and architecture decisions (ADRs) are in [`do
 
 ## Technologies
 
-* Java 17 / Spring Boot 2.7
+* Java 21 / Spring Boot 4.1
 * database: **MongoDB**
 * cache: **Redis** (the application refuses to start if Redis is not reachable)
 
