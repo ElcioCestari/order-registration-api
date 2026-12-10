@@ -10,4 +10,10 @@ public interface OrderRepositoryCustom {
 
     /** Every order matching the filters that are not null; both null means every order. */
     Page<Order> findAll(OrderStatus status, String customerId, Pageable pageable);
+
+    /**
+     * Moves the order from {@code from} to {@code to} in one conditional update; false when the order was not in
+     * {@code from} (someone else moved it first, or it does not exist).
+     */
+    boolean transition(String id, OrderStatus from, OrderStatus to);
 }

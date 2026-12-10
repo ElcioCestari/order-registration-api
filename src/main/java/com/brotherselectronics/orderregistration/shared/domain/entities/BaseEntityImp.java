@@ -1,12 +1,14 @@
 package com.brotherselectronics.orderregistration.shared.domain.entities;
 
 import lombok.Data;
+import lombok.experimental.FieldNameConstants;
 import jakarta.validation.constraints.NotBlank;
 
 import static java.util.Objects.isNull;
 import static java.util.UUID.randomUUID;
 
 @Data
+@FieldNameConstants
 public abstract class BaseEntityImp {
     @NotBlank
     protected String id;
