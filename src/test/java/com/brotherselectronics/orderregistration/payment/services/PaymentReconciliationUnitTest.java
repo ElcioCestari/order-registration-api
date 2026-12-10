@@ -7,6 +7,7 @@ import com.brotherselectronics.orderregistration.payment.domain.entities.Payment
 import com.brotherselectronics.orderregistration.payment.repositories.PaymentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -16,8 +17,10 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.APPROVED;
+import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.EXPIRED;
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.PROCESSING;
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.REJECTED;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -37,7 +40,7 @@ class PaymentReconciliationUnitTest {
     @BeforeEach
     void setUp() {
         reconciliation = new PaymentReconciliation(orderPayments, payments, orderFinisher,
-                Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMinutes(1), Duration.ofMinutes(5));
+                Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15));
         when(orderPayments.findAwaitingPayment(any())).thenReturn(List.of());
     }
 
@@ -99,7 +102,8 @@ class PaymentReconciliationUnitTest {
     @Test
     void reconcile_whenOneOrderFails_thenStillFinishesTheOthers() {
         when(orderPayments.findAwaitingPayment(any())).thenReturn(List.of(
-                new PendingOrder("broken", NOW.minusSeconds(600)), new PendingOrder("fine", NOW.minusSeconds(600))));
+                new PendingOrder("broken", "c1", NOW.minusSeconds(600)),
+                new PendingOrder("fine", "c1", NOW.minusSeconds(600))));
         when(payments.findById("broken"))
                 .thenReturn(Optional.of(payment("broken", APPROVED, NOW.minusSeconds(120), NOW.minusSeconds(90))));
         when(payments.findById("fine"))
@@ -111,9 +115,61 @@ class PaymentReconciliationUnitTest {
         verify(orderFinisher).finish("fine", REJECTED);
     }
 
+    @Test
+    void reconcile_whenNobodyPaidInTheWindow_thenClaimsTheOrderAndExpiresIt() {
+        unpaid("o1", NOW.minus(Duration.ofMinutes(16)));
+        when(payments.insertIfAbsent(any())).thenReturn(true);
+
+        reconciliation.reconcile();
+
+        ArgumentCaptor<Payment> claim = ArgumentCaptor.forClass(Payment.class);
+        verify(payments).insertIfAbsent(claim.capture());
+        assertThat(claim.getValue().getOrderId()).isEqualTo("o1");
+        assertThat(claim.getValue().getCustomerId()).isEqualTo("c1");
+        assertThat(claim.getValue().getStatus()).isEqualTo(EXPIRED);
+        assertThat(claim.getValue().getMethod()).isNull();
+        assertThat(claim.getValue().getAmount()).isNull();
+        verify(orderFinisher).finish("o1", EXPIRED);
+    }
+
+    @Test
+    void reconcile_whenPaymentClaimedTheOrderFirst_thenDoesNotExpireIt() {
+        unpaid("o1", NOW.minus(Duration.ofMinutes(16)));
+        when(payments.insertIfAbsent(any())).thenReturn(false);
+
+        reconciliation.reconcile();
+
+        verify(orderFinisher, never()).finish(any(), any());
+    }
+
+    @Test
+    void reconcile_whenUnpaidButStillInTheWindow_thenWaits() {
+        unpaid("o1", NOW.minus(Duration.ofMinutes(14)));
+
+        reconciliation.reconcile();
+
+        verify(payments, never()).insertIfAbsent(any());
+        verify(orderFinisher, never()).finish(any(), any());
+    }
+
+    /** The routine stopped after claiming the order: the next run finishes expiring it, with no grace. */
+    @Test
+    void reconcile_whenAlreadyClaimedAsExpired_thenFinishesExpiringIt() {
+        pending("o1", payment("o1", EXPIRED, NOW.minusSeconds(5), NOW.minusSeconds(5)));
+
+        reconciliation.reconcile();
+
+        verify(orderFinisher).finish("o1", EXPIRED);
+    }
+
+    private void unpaid(String orderId, Instant placedAt) {
+        when(orderPayments.findAwaitingPayment(any())).thenReturn(List.of(new PendingOrder(orderId, "c1", placedAt)));
+        when(payments.findById(orderId)).thenReturn(Optional.empty());
+    }
+
     private void pending(String orderId, Payment payment) {
         when(orderPayments.findAwaitingPayment(any()))
-                .thenReturn(List.of(new PendingOrder(orderId, NOW.minusSeconds(600))));
+                .thenReturn(List.of(new PendingOrder(orderId, "c1", NOW.minusSeconds(600))));
         when(payments.findById(orderId)).thenReturn(Optional.of(payment));
     }
 

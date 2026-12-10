@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.APPROVED;
+import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.EXPIRED;
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.PROCESSING;
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.REJECTED;
 
@@ -41,8 +42,9 @@ public class PaymentService {
      * PaymentReconciliation} finishes the order later.
      *
      * @throws NotFoundException an unknown order, or another customer's (answered alike)
-     * @throws ConflictException the order does not wait for payment, already has a payment, or the
-     *     reconciliation rejected this payment while the gateway took too long
+     * @throws ConflictException the order does not wait for payment, already has a payment, expired a moment ago
+     *     (the reconciliation claimed it first), or the reconciliation rejected this payment while the gateway
+     *     took too long
      */
     public PaymentResponseDTO pay(String username, PaymentRequestDTO request) {
         String orderId = request.orderId();
@@ -61,7 +63,10 @@ public class PaymentService {
                 .createdAt(clock.instant())
                 .build();
         if (!payments.insertIfAbsent(payment)) {
-            throw new ConflictException("Order %s already has a payment".formatted(orderId));
+            // the reconciliation claims an unpaid order with an EXPIRED payment
+            boolean expired = payments.findById(orderId).map(Payment::getStatus).orElse(null) == EXPIRED;
+            String reason = expired ? "Order %s expired without payment" : "Order %s already has a payment";
+            throw new ConflictException(reason.formatted(orderId));
         }
 
         ChargeResult result = gateway.charge(orderId, order.total(), request.method());

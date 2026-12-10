@@ -27,7 +27,7 @@ app:
     simulator:
       # Answer of every simulated charge: APPROVE or REJECT. Comes from here only, never from the request
       result: ${PAYMENT_SIMULATOR_RESULT:APPROVE}
-    # Step 15: finishes payments that stopped half way
+    # Step 15: finishes orders left waiting for payment (interrupted payments, unpaid orders)
     reconciliation:
       # How often the routine runs (ISO-8601)
       interval: PT1M
@@ -35,6 +35,8 @@ app:
       decided-grace: 1m
       # A payment with no answer from the gateway after this is rejected
       unanswered-after: 5m
+      # An order with no payment after this expires and its stock goes back: the payment window
+      unpaid-after: ${app.inventory.reservation-ttl}
   admin:
     # Initial ADMIN user, created on startup only if it does not exist yet (see AdminSeeder)
     username: ${ADMIN_USERNAME:}
