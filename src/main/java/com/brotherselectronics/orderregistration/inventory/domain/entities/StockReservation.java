@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldNameConstants;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -21,7 +22,12 @@ import java.util.List;
 @AllArgsConstructor
 @Document("StockReservations")
 @FieldNameConstants
+// serves the reconciliation: reservations still held, oldest expiry first (auto-index-creation)
+@CompoundIndex(name = StockReservation.STATUS_EXPIRES,
+        def = "{'" + StockReservation.Fields.status + "': 1, '" + StockReservation.Fields.expiresAt + "': 1}")
 public class StockReservation {
+
+    public static final String STATUS_EXPIRES = "status_expires";
 
     @Id
     private String orderId;

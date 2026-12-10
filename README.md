@@ -99,7 +99,12 @@ the order becomes `EXPIRED`, its stock goes back, and a later `POST /payments` a
 at the very moment the window closes, the first one to record the order's payment wins: either the payment goes
 through or the order expires, never both.
 
-The times are under `app.payment.reconciliation` in `application.yml`; the
+Placing an order has the same kind of gap: the stock is reserved before the order is saved. A second routine,
+every minute, releases reservations still held 15 minutes after reserving whose order was never saved. If the
+request left its `Idempotency-Key` behind, the routine takes it over first (it waits while a request still holds
+it) and deletes it afterwards, so repeating the request places a new order instead of resuming one with no stock.
+
+The times are under `app.payment.reconciliation` and `app.ordering.reconciliation` in `application.yml`; the
 tests turn the schedule off (`app.scheduling.enabled=false`) and run the routine directly.
 
 ## Build and Tests

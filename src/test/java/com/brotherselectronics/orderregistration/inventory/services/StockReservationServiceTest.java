@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -45,6 +46,23 @@ class StockReservationServiceTest {
     void setUp() {
         inventory.deleteAll();
         reservations.deleteAll();
+    }
+
+    @Test
+    void findHeldPastExpiry_returnsOnlyReservationsStillHeldAfterTheirExpiry() {
+        inventory.setPhysical("p1", 10);
+        final Instant now = Instant.now();
+        service.reserve("held-expired", List.of(new ReservationItem("p1", 1)));
+        service.reserve("held-fresh", List.of(new ReservationItem("p1", 1)));
+        service.reserve("released-expired", List.of(new ReservationItem("p1", 1)));
+        service.release("released-expired");
+        service.reserve("confirmed-expired", List.of(new ReservationItem("p1", 1)));
+        service.confirm("confirmed-expired");
+        expireAt("held-expired", now.minusSeconds(60));
+        expireAt("released-expired", now.minusSeconds(60));
+        expireAt("confirmed-expired", now.minusSeconds(60));
+
+        assertThat(service.findHeldPastExpiry(now)).containsExactly("held-expired");
     }
 
     @Test
@@ -282,5 +300,11 @@ class StockReservationServiceTest {
         }
         assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 10, 10, 0));
         assertThat(reservations.findAll()).filteredOn(r -> r.getStatus() == RESERVED).hasSize(10);
+    }
+
+    private void expireAt(String orderId, Instant expiresAt) {
+        StockReservation reservation = reservations.findById(orderId).orElseThrow();
+        reservation.setExpiresAt(expiresAt);
+        reservations.save(reservation);
     }
 }

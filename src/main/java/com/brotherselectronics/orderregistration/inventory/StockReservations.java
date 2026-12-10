@@ -1,5 +1,6 @@
 package com.brotherselectronics.orderregistration.inventory;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -34,4 +35,10 @@ public interface StockReservations {
      *         released or failed (that stock is no longer held)
      */
     void confirm(String orderId);
+
+    /**
+     * The order ids of reservations still holding stock (RESERVED) past their expiry: an order that was paid,
+     * refused or expired no longer holds any, so these are the ones whose order may never have been saved.
+     */
+    List<String> findHeldPastExpiry(Instant now);
 }
