@@ -28,6 +28,7 @@ public class PaymentService {
     private final PaymentRepository payments;
     private final PaymentGateway gateway;
     private final OrderPayments orderPayments;
+    private final OrderFinisher orderFinisher;
     private final UserDirectory userDirectory;
     private final Clock clock;
 
@@ -36,11 +37,12 @@ public class PaymentService {
      *
      * <p>Order of the steps: the payment is recorded (PROCESSING) before the gateway is called, the gateway's
      * answer is recorded, and only then is the order finished. The unique order id lets a single call through,
-     * so two calls at the same moment never charge twice. If the process dies after the answer is recorded, the
-     * order stays PENDING_PAYMENT with a decided payment, which step 15 reconciles.
+     * so two calls at the same moment never charge twice. If the process dies part way, {@link
+     * PaymentReconciliation} finishes the order later.
      *
      * @throws NotFoundException an unknown order, or another customer's (answered alike)
-     * @throws ConflictException the order does not wait for payment, or already has a payment
+     * @throws ConflictException the order does not wait for payment, already has a payment, or the
+     *     reconciliation rejected this payment while the gateway took too long
      */
     public PaymentResponseDTO pay(String username, PaymentRequestDTO request) {
         String orderId = request.orderId();
@@ -64,12 +66,11 @@ public class PaymentService {
 
         ChargeResult result = gateway.charge(orderId, order.total(), request.method());
         PaymentStatus status = result == ChargeResult.APPROVED ? APPROVED : REJECTED;
-        payments.decide(orderId, status, clock.instant());
-        if (status == APPROVED) {
-            orderPayments.markPaid(orderId);
-        } else {
-            orderPayments.markPaymentFailed(orderId);
+        if (!payments.decide(orderId, status, clock.instant())) {
+            // the reconciliation decided it first (no answer for too long): its decision stands
+            throw new ConflictException("Payment of order %s was already decided".formatted(orderId));
         }
+        orderFinisher.finish(orderId, status);
         payment.setStatus(status);
         return PaymentResponseDTO.from(payment);
     }
