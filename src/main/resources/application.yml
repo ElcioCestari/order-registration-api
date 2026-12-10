@@ -23,6 +23,10 @@ app:
   inventory:
     # How long reserved stock waits for payment; past it, the reservation may be released (step 15)
     reservation-ttl: 15m
+  payment:
+    simulator:
+      # Answer of every simulated charge: APPROVE or REJECT. Comes from here only, never from the request
+      result: ${PAYMENT_SIMULATOR_RESULT:APPROVE}
   admin:
     # Initial ADMIN user, created on startup only if it does not exist yet (see AdminSeeder)
     username: ${ADMIN_USERNAME:}

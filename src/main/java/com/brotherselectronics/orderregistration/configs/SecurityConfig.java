@@ -59,6 +59,12 @@ public class SecurityConfig {
                         .requestMatchers(GET, "/orders", "/orders/**").hasAuthority(CUSTOMER.name())
                         .requestMatchers(GET, "/admin/orders", "/admin/orders/**").hasAuthority(ADMIN.name())
 
+                        // Payment: /payments is the customer's side (pay, read the payment of an own order);
+                        // /admin/payments reads any payment. Payments are never edited or deleted.
+                        .requestMatchers(POST, "/payments").hasAuthority(CUSTOMER.name())
+                        .requestMatchers(GET, "/payments/**").hasAuthority(CUSTOMER.name())
+                        .requestMatchers(GET, "/admin/payments/**").hasAuthority(ADMIN.name())
+
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
                 .redirectToHttps(https -> https

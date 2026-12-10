@@ -5,6 +5,7 @@ import com.brotherselectronics.orderregistration.ordering.services.OrderService;
 import com.brotherselectronics.orderregistration.catalog.services.ProductService;
 import com.brotherselectronics.orderregistration.identity.services.SystemUserService;
 import com.brotherselectronics.orderregistration.inventory.services.InventoryService;
+import com.brotherselectronics.orderregistration.payment.services.PaymentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,6 +50,8 @@ class AuthorizationRulesTest {
     private CategoryService categoryService;
     @MockitoBean
     private InventoryService inventoryService;
+    @MockitoBean
+    private PaymentService paymentService;
 
     @BeforeEach
     void setUp() {
@@ -137,6 +140,19 @@ class AuthorizationRulesTest {
             # Orders are never edited or deleted
             PUT,    /orders/some-id,         ADMIN,     403
             DELETE, /orders/some-id,         ADMIN,     403
+            # Payment: /payments is the customer's side, /admin/payments reads any payment
+            POST,   /payments,               CUSTOMER,  allowed
+            POST,   /payments,               ADMIN,     403
+            POST,   /payments,               ANONYMOUS, 401
+            GET,    /payments/some-id,       CUSTOMER,  allowed
+            GET,    /payments/some-id,       ADMIN,     403
+            GET,    /payments/some-id,       ANONYMOUS, 401
+            GET,    /admin/payments/some-id, ADMIN,     allowed
+            GET,    /admin/payments/some-id, CUSTOMER,  403
+            GET,    /admin/payments/some-id, ANONYMOUS, 401
+            # Payments are never edited or deleted
+            PUT,    /payments/some-id,       CUSTOMER,  403
+            DELETE, /payments/some-id,       CUSTOMER,  403
             # Documentation
             GET,    /v3/api-docs,            CUSTOMER,  allowed
             GET,    /v3/api-docs,            ANONYMOUS, 401
