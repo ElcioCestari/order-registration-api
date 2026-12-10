@@ -5,6 +5,7 @@ import com.brotherselectronics.orderregistration.inventory.ReservationResult;
 import com.brotherselectronics.orderregistration.inventory.ReservationResult.OutOfStock;
 import com.brotherselectronics.orderregistration.inventory.ReservationResult.Reserved;
 import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem;
+import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem.Hold;
 import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation;
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
@@ -89,8 +90,27 @@ class StockReservationServiceTest {
         assertThat(result).isEqualTo(new OutOfStock("p2"));
         // p1 was held first and then given back (compensation)
         assertThat(inventory.findById("p1")).contains(new InventoryItem("p1", 5, 0, 5));
+        assertThat(inventory.findById("p1").orElseThrow().getHolds()).isEmpty();
         assertThat(inventory.findById("p2")).contains(new InventoryItem("p2", 1, 0, 1));
         assertThat(reservations.findById("o1").orElseThrow().getStatus()).isEqualTo(FAILED);
+    }
+
+    @Test
+    void holds_recordTheOrderWhileItHoldsTheUnits() {
+        inventory.setPhysical("p1", 10);
+        service.reserve("released", List.of(new ReservationItem("p1", 3)));
+        service.reserve("confirmed", List.of(new ReservationItem("p1", 2)));
+        service.reserve("waiting", List.of(new ReservationItem("p1", 1)));
+
+        assertThat(inventory.findById("p1").orElseThrow().getHolds()).containsExactlyInAnyOrder(
+                new Hold("released", 3), new Hold("confirmed", 2), new Hold("waiting", 1));
+
+        service.release("released");
+        service.confirm("confirmed");
+
+        InventoryItem item = inventory.findById("p1").orElseThrow();
+        assertThat(item).isEqualTo(new InventoryItem("p1", 8, 1, 7));
+        assertThat(item.getHolds()).containsExactly(new Hold("waiting", 1));
     }
 
     @Test
