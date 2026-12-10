@@ -125,6 +125,13 @@ public class StockReservationService implements StockReservations {
                 .orElseThrow(() -> new NotFoundException("No stock reservation for order " + orderId));
     }
 
+    @Override
+    public List<String> findHeldPastExpiry(Instant now) {
+        return reservations.findByStatusAndExpiresAtBefore(RESERVED, now).stream()
+                .map(StockReservation::getOrderId)
+                .toList();
+    }
+
     private ReservationResult outcomeOf(String orderId) {
         StockReservation existing = reservations.findById(orderId).orElseThrow();
         return switch (existing.getStatus()) {
