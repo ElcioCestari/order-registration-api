@@ -53,9 +53,10 @@ public class SecurityConfig {
                         // Inventory: stock is managed by the ADMIN only
                         .requestMatchers("/admin/inventory", "/admin/inventory/**").hasAuthority(ADMIN.name())
 
-                        // Ordering: ADMIN only until orders belong to their customer (own orders, server-side
-                        // prices); then CUSTOMER gets POST /orders and read access to its own orders.
-                        .requestMatchers("/orders", "/orders/**").hasAuthority(ADMIN.name())
+                        // Ordering: a CUSTOMER places orders; reading them is ADMIN only until step 12 (own orders).
+                        // Orders are never edited or deleted, so PUT/DELETE fall to denyAll.
+                        .requestMatchers(POST, "/orders").hasAuthority(CUSTOMER.name())
+                        .requestMatchers(GET, "/orders", "/orders/**").hasAuthority(ADMIN.name())
 
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())

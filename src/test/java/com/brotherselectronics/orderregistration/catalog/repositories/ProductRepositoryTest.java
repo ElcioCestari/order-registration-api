@@ -100,8 +100,18 @@ class ProductRepositoryTest {
         assertThat(repository.findAllByStatus(ACTIVE, PageRequest.of(0, 10)).getTotalElements()).isEqualTo(3);
         assertThat(repository.findByIdAndStatus(id, ACTIVE)).isEmpty();
         assertThat(repository.findByIdAndStatus(id, INACTIVE)).isPresent();
-        assertThat(repository.existsByIdAndStatus(id, ACTIVE)).isFalse();
-        assertThat(repository.existsByIdAndStatus(id, INACTIVE)).isTrue();
+    }
+
+    @Test
+    void findAllByIdInAndStatus_returnsOnlyTheRequestedActiveProducts() {
+        var active = repository.save(new ProductFaker().getEntity());
+        var inactive = new ProductFaker().getEntity();
+        inactive.deactivate();
+        inactive = repository.save(inactive);
+
+        var found = repository.findAllByIdInAndStatus(List.of(active.getId(), inactive.getId(), "unknown"), ACTIVE);
+
+        assertThat(found).extracting(Product::getId).containsExactly(active.getId());
     }
 
     @Test

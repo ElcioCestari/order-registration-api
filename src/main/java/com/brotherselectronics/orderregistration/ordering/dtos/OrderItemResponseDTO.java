@@ -1,17 +1,14 @@
 package com.brotherselectronics.orderregistration.ordering.dtos;
 
+import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderItem;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-@Builder
-public class OrderItemResponseDTO {
+public record OrderItemResponseDTO(String productId, String productName, BigDecimal unitPrice, int quantity,
+                                   BigDecimal subtotal) {
 
-    private String productId;
-    private int quantity;
+    public static OrderItemResponseDTO from(OrderItem item) {
+        return new OrderItemResponseDTO(item.productId(), item.productName(), item.unitPrice(), item.quantity(),
+                item.subtotal());
+    }
 }

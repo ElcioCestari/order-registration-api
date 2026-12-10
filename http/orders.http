@@ -1,0 +1,219 @@
+# Step 11 — server-side orders (IntelliJ HTTP Client).
+# Run with the "local" environment. Every variable comes from outside this file:
+#   http-client.env.json          baseUrl, customerUser, customerPassword, productId (an ACTIVE product)
+#   http-client.private.env.json  adminUser, adminPassword (git-ignored)
+# Each request checks its own result; see the "Tests" tab of the run.
+
+### 1. ADMIN sets the stock of the product to 10 units (409 if more than 10 are already reserved)
+PATCH {{baseUrl}}/admin/inventory/{{productId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+Content-Type: application/json
+
+{"physical": 10}
+
+> {%
+    client.test("stock set to 10", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.physical === 10, "physical " + response.body.physical);
+    });
+%}
+
+### 2. CUSTOMER places an order with 2 units (happy path)
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 2}]}
+
+> {%
+    client.test("201, waits for payment, priced and totalled by the server", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.status === "PENDING_PAYMENT", "status " + response.body.status);
+        var item = response.body.items[0];
+        client.assert(item.quantity === 2, "quantity " + item.quantity);
+        client.assert(Math.abs(item.unitPrice * 2 - response.body.total) < 0.001, "total " + response.body.total);
+    });
+%}
+
+### 3. ADMIN sees the units reserved by the orders
+GET {{baseUrl}}/admin/inventory/{{productId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    client.test("units reserved, available = physical - reserved", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.reserved >= 2, "reserved " + response.body.reserved);
+        client.assert(response.body.available === response.body.physical - response.body.reserved, "available");
+    });
+%}
+
+### 4. ADMIN lists every order
+GET {{baseUrl}}/orders
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    client.test("200 with at least one order", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.length > 0, "no orders");
+    });
+%}
+
+### 5. Price, total, user and status sent by the client are ignored
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{
+  "items": [{"productId": "{{productId}}", "quantity": 1, "unitPrice": 0.01}],
+  "total": 0.01,
+  "userId": "someone-else",
+  "status": "CONFIRMED"
+}
+
+> {%
+    client.test("server price and status, not what was sent", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.total !== 0.01, "total came from the client");
+        client.assert(response.body.status === "PENDING_PAYMENT", "status " + response.body.status);
+        client.assert(response.body.customerId !== "someone-else", "customer came from the client");
+    });
+%}
+
+### 6. A repeated product becomes one line with the quantities added up
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 1}, {"productId": "{{productId}}", "quantity": 1}]}
+
+> {%
+    client.test("one line with 2 units", function () {
+        client.assert(response.status === 201, "status " + response.status);
+        client.assert(response.body.items.length === 1, "lines " + response.body.items.length);
+        client.assert(response.body.items[0].quantity === 2, "quantity " + response.body.items[0].quantity);
+    });
+%}
+
+### 7. More than the available stock -> 409, nothing saved
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 999}]}
+
+> {%
+    client.test("409 out of stock", function () {
+        client.assert(response.status === 409, "status " + response.status);
+    });
+%}
+
+### 8. Unknown product -> 400 naming it
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "does-not-exist", "quantity": 1}]}
+
+> {%
+    client.test("400 naming the product", function () {
+        client.assert(response.status === 400, "status " + response.status);
+        client.assert(response.body.message.indexOf("does-not-exist") >= 0, response.body.message);
+    });
+%}
+
+### 9. Limits: no items -> 400
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": []}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### 10. Limits: 1000 units of one product -> 400
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 1000}]}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### 11. Limits: quantity 0 -> 400
+POST {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 0}]}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status " + response.status);
+    });
+%}
+
+### 12. ADMIN cannot place orders -> 403
+POST {{baseUrl}}/orders
+Authorization: Basic {{adminUser}} {{adminPassword}}
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 1}]}
+
+> {%
+    client.test("403", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 13. CUSTOMER cannot list orders yet (own orders come in step 12) -> 403
+GET {{baseUrl}}/orders
+Authorization: Basic {{customerUser}} {{customerPassword}}
+
+> {%
+    client.test("403", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 14. Orders are never edited -> 403 (any id: the rule is checked before the order is looked up)
+PUT {{baseUrl}}/orders/any-id
+Authorization: Basic {{adminUser}} {{adminPassword}}
+Content-Type: application/json
+
+{}
+
+> {%
+    client.test("403", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 15. Orders are never deleted -> 403
+DELETE {{baseUrl}}/orders/any-id
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    client.test("403", function () {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
+
+### 16. No login -> 401
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{"items": [{"productId": "{{productId}}", "quantity": 1}]}
+
+> {%
+    client.test("401", function () {
+        client.assert(response.status === 401, "status " + response.status);
+    });
+%}

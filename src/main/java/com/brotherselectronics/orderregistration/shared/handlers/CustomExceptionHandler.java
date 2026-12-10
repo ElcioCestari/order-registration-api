@@ -1,5 +1,6 @@
 package com.brotherselectronics.orderregistration.shared.handlers;
 
+import com.brotherselectronics.orderregistration.shared.exceptions.BadRequestException;
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
@@ -57,6 +58,17 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
                 .message(ex.getMessage())
                 .build();
         return new ResponseEntity<>(errorModel, CONFLICT);
+    }
+
+    @ExceptionHandler(value = BadRequestException.class)
+    @ResponseStatus(BAD_REQUEST)
+    protected ResponseEntity<ErrorModel> handleBadRequest(BadRequestException ex, WebRequest request) {
+        var errorModel = ErrorModel.builder()
+                .httpStatus(BAD_REQUEST)
+                .timestamp(now())
+                .message(ex.getMessage())
+                .build();
+        return new ResponseEntity<>(errorModel, BAD_REQUEST);
     }
 
     @ExceptionHandler(value = ConflictException.class)

@@ -1,25 +1,18 @@
 package com.brotherselectronics.orderregistration.ordering.dtos;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.Order;
+import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-@Builder
-public class OrderResponseDTO {
+public record OrderResponseDTO(String id, String customerId, OrderStatus status, List<OrderItemResponseDTO> items,
+                               BigDecimal total, Instant createdAt) {
 
-    private String id;
-    private LocalDateTime saleDate;
-    private List<OrderItemResponseDTO> orderItens;
-    private boolean payment;
-    private String paymentType;
-    private BigDecimal totalValueOrder;
-    private String userId;
+    public static OrderResponseDTO from(Order order) {
+        return new OrderResponseDTO(order.getId(), order.getCustomerId(), order.getStatus(),
+                order.getItems().stream().map(OrderItemResponseDTO::from).toList(),
+                order.getTotal(), order.getCreatedAt());
+    }
 }

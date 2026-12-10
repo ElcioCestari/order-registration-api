@@ -1,16 +1,16 @@
 package com.brotherselectronics.orderregistration.ordering.domain.entities;
 
-import com.brotherselectronics.orderregistration.shared.domain.entities.BaseEntityImp;
-import lombok.*;
+import java.math.BigDecimal;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-@Builder
-@EqualsAndHashCode(callSuper = true)
-public class OrderItem extends BaseEntityImp {
+/**
+ * One product of an order, copied from the catalog when the order was placed (snapshot): later changes to the
+ * product's name or price never reach it.
+ */
+public record OrderItem(String productId, String productName, BigDecimal unitPrice, int quantity,
+                        BigDecimal subtotal) {
 
-    private String productId;
-    private int quantity;
-
+    public static OrderItem of(String productId, String productName, BigDecimal unitPrice, int quantity) {
+        return new OrderItem(productId, productName, unitPrice, quantity,
+                unitPrice.multiply(BigDecimal.valueOf(quantity)));
+    }
 }

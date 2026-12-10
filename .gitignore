@@ -37,3 +37,6 @@ build/
 
 ### Windows (files copied from Windows into WSL) ###
 *:Zone.Identifier
+
+### HTTP Client private environment (admin credentials) ###
+http-client.private.env.json
