@@ -92,7 +92,14 @@ Payments are simulated: there is no real gateway and no card data. The result co
 Paying writes the payment and then the order, with no transaction between them. A routine runs every minute and
 compares each order still waiting for payment with its payment: if the payment was decided over a minute ago, the
 order is confirmed or failed as it says; if the gateway has not answered in 5 minutes, the payment is rejected and
-the stock goes back. The times are under `app.payment.reconciliation` in `application.yml`; the
+the stock goes back.
+
+An order has 15 minutes to be paid (`app.inventory.reservation-ttl`). After that, the same routine expires it:
+the order becomes `EXPIRED`, its stock goes back, and a later `POST /payments` answers 409. If the customer pays
+at the very moment the window closes, the first one to record the order's payment wins: either the payment goes
+through or the order expires, never both.
+
+The times are under `app.payment.reconciliation` in `application.yml`; the
 tests turn the schedule off (`app.scheduling.enabled=false`) and run the routine directly.
 
 ## Build and Tests
