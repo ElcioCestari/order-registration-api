@@ -1,0 +1,36 @@
+package com.brotherselectronics.orderregistration.ordering;
+
+import java.util.Optional;
+
+/**
+ * What the payment may do with an order: read the one it is about to charge, then finish it as paid or as
+ * refused. Finishing moves the reserved stock too, and is idempotent, so a retry never moves stock twice.
+ */
+public interface OrderPayments {
+
+    /**
+     * The order only if it belongs to the customer; another customer's order is empty, exactly like an unknown
+     * id, so trying ids reveals nothing.
+     */
+    Optional<OrderToPay> findCustomerOrder(String orderId, String customerId);
+
+    /**
+     * Payment approved: the reserved stock leaves the shelf and the order becomes CONFIRMED. Calling it again
+     * changes nothing.
+     *
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException no such order
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.ConflictException the payment was
+     *         already refused, or the stock is no longer held
+     */
+    void markPaid(String orderId);
+
+    /**
+     * Payment refused: the reserved stock goes back and the order becomes PAYMENT_FAILED. Calling it again
+     * changes nothing.
+     *
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException no such order
+     * @throws com.brotherselectronics.orderregistration.shared.exceptions.ConflictException the order is
+     *         already paid
+     */
+    void markPaymentFailed(String orderId);
+}
