@@ -43,4 +43,11 @@ class StockReservationRepositoryCustomImpl implements StockReservationRepository
                 Update.update(Fields.status, FAILED).set(Fields.failedProductId, productId),
                 StockReservation.class);
     }
+
+    @Override
+    public boolean deleteIfStatus(String orderId, ReservationStatus status) {
+        return mongoTemplate.remove(
+                query(where(Fields.orderId).is(orderId).and(Fields.status).is(status)),
+                StockReservation.class).getDeletedCount() == 1;
+    }
 }

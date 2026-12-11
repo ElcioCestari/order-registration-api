@@ -18,4 +18,7 @@ public interface StockReservationRepositoryCustom {
 
     /** RESERVING → FAILED, remembering which product lacked stock. */
     void markFailed(String orderId, String productId);
+
+    /** Deletes the reservation only while it is in {@code status}; false when it was not (nothing changes). */
+    boolean deleteIfStatus(String orderId, ReservationStatus status);
 }

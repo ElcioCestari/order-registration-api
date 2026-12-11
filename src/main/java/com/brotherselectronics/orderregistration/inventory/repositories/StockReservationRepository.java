@@ -16,4 +16,7 @@ public interface StockReservationRepository
     List<StockReservation> findByStatusAndExpiresAtBefore(ReservationStatus status, Instant expiresBefore);
 
     List<StockReservation> findByStatus(ReservationStatus status);
+
+    /** Reservations in a status created before {@code createdBefore}. */
+    List<StockReservation> findByStatusAndCreatedAtBefore(ReservationStatus status, Instant createdBefore);
 }
