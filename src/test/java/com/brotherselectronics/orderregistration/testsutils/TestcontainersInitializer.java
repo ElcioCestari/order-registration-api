@@ -28,12 +28,21 @@ public class TestcontainersInitializer implements ApplicationContextInitializer<
         Startables.deepStart(MONGO, REDIS).join();
     }
 
+    /**
+     * Set to false (e.g. {@code @SpringBootTest(properties = ...)}) by a test that brings its own MongoDB and
+     * registers its URI itself: otherwise the shared container's URI, applied here, would take precedence.
+     */
+    public static final String USE_SHARED_MONGODB = "tests.shared-mongodb";
+
     @Override
     public void initialize(ConfigurableApplicationContext context) {
         TestPropertyValues.of(
-                "spring.mongodb.uri=" + MONGO.getReplicaSetUrl("order-registration-test"),
                 "spring.data.redis.host=" + REDIS.getHost(),
                 "spring.data.redis.port=" + REDIS.getMappedPort(6379)
         ).applyTo(context.getEnvironment());
+        if (context.getEnvironment().getProperty(USE_SHARED_MONGODB, Boolean.class, true)) {
+            TestPropertyValues.of("spring.mongodb.uri=" + MONGO.getReplicaSetUrl("order-registration-test"))
+                    .applyTo(context.getEnvironment());
+        }
     }
 }

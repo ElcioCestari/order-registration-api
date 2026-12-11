@@ -14,3 +14,4 @@ um novo ADR a substitui e o antigo passa a ter o status "Substituída por ADR-XX
 | ADR | Título | Status |
 |-----|--------|--------|
 | [0001](adr/0001-monolito-modular.md) | Monólito modular em uma única aplicação Spring Boot | Aceita |
+| [0002](adr/0002-compensacao-em-vez-de-transacao.md) | Compensação exata em vez de transação multidocumento na reserva de estoque | Aceita |
