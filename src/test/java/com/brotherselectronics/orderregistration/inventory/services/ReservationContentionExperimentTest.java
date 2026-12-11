@@ -6,6 +6,7 @@ import com.brotherselectronics.orderregistration.inventory.ReservationResult.Res
 import com.brotherselectronics.orderregistration.inventory.domain.entities.InventoryItem;
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
+import com.brotherselectronics.orderregistration.testsutils.TestcontainersInitializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Transactions need a replica set, and the MongoDB the other tests share is standalone, like the one in
  * docker-compose.yml. So this class gets its own MongoDB, a one-node replica set, and both approaches race on it.
  */
-@SpringBootTest
+@SpringBootTest(properties = TestcontainersInitializer.USE_SHARED_MONGODB + "=false")
 class ReservationContentionExperimentTest {
 
     private static final int ORDERS = 50;
