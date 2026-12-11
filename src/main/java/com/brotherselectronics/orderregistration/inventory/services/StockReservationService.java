@@ -29,9 +29,9 @@ import static com.brotherselectronics.orderregistration.inventory.domain.entitie
  * Holds stock for orders. No multi-document transaction: each stock change is one atomic conditional update,
  * and a failure part way through is undone by compensation (giving back what was already held).
  *
- * <p>Known limit: if the process dies between holding items and marking the reservation, the held units stay
- * held under a RESERVING reservation. Each stock document records which orders hold its units, so they can be
- * given back exactly; the routine that does it comes in step 16.2.
+ * <p>If the process dies between holding items and marking the reservation, the held units stay held under a
+ * RESERVING reservation. Each stock document records which orders hold its units, so
+ * {@link InterruptedReservations} can give them back exactly and delete the reservation.
  */
 @Service
 public class StockReservationService implements StockReservations {
@@ -77,7 +77,13 @@ public class StockReservationService implements StockReservations {
             }
             held.add(line);
         }
-        reservations.transition(orderId, RESERVING, RESERVED);
+        if (!reservations.transition(orderId, RESERVING, RESERVED)) {
+            // so slow that the routine took the reservation as interrupted: give back what this call held
+            // (giving back is idempotent per order, so it does not matter that the routine does it too)
+            held.forEach(h -> inventory.unreserve(h.productId(), orderId, h.quantity()));
+            throw new ConflictException(
+                    "The reservation of order %s was interrupted; place the order again".formatted(orderId));
+        }
         return new ReservationResult.Reserved();
     }
 
@@ -90,7 +96,7 @@ public class StockReservationService implements StockReservations {
             return;
         }
         switch (find(orderId).getStatus()) {
-            case RESERVING -> throw inProgress(orderId);
+            case RESERVING, INTERRUPTED -> throw inProgress(orderId);
             case CONFIRMED -> throw new ConflictException(
                     "The stock of order %s is paid and cannot be released".formatted(orderId));
             default -> {
@@ -108,7 +114,7 @@ public class StockReservationService implements StockReservations {
             return;
         }
         switch (find(orderId).getStatus()) {
-            case RESERVING -> throw inProgress(orderId);
+            case RESERVING, INTERRUPTED -> throw inProgress(orderId);
             case RELEASED, FAILED -> throw new ConflictException(
                     "The stock of order %s is no longer held and cannot be confirmed".formatted(orderId));
             default -> {
@@ -134,9 +140,11 @@ public class StockReservationService implements StockReservations {
     }
 
     private ReservationResult outcomeOf(String orderId) {
-        StockReservation existing = reservations.findById(orderId).orElseThrow();
+        // gone when the routine deleted an interrupted reservation since the insert: the next try starts over
+        StockReservation existing = reservations.findById(orderId).orElseThrow(() -> inProgress(orderId));
         return switch (existing.getStatus()) {
-            case RESERVING -> throw inProgress(orderId);
+            // INTERRUPTED: the routine deletes it in a moment, and then the order can be reserved again
+            case RESERVING, INTERRUPTED -> throw inProgress(orderId);
             case FAILED -> new ReservationResult.OutOfStock(existing.getFailedProductId());
             default -> new ReservationResult.Reserved();
         };

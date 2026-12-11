@@ -109,8 +109,14 @@ filter on that record, so each one moves the stock at most once per order, and t
 back exactly even when the reservation stopped part way through. On start, the application records the holds of
 reservations made before this record existed.
 
-The times are under `app.payment.reconciliation` and `app.ordering.reconciliation` in `application.yml`; the
-tests turn the schedule off (`app.scheduling.enabled=false`) and run the routine directly.
+A third routine, every minute, handles a reservation that stopped while its items were being held: one still in
+progress 5 minutes after it started. It gives back whatever that order holds and deletes the reservation, so
+repeating the request reserves the stock again instead of answering 409 for ever. A request that was only slow
+sees the routine took over, gives back what it held and answers 409.
+
+The times are under `app.payment.reconciliation`, `app.ordering.reconciliation` and
+`app.inventory.interrupted-reservations` in `application.yml`; the tests turn the schedule off
+(`app.scheduling.enabled=false`) and run the routines directly.
 
 ## Build and Tests
 

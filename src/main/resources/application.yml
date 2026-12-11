@@ -23,6 +23,12 @@ app:
   inventory:
     # How long reserved stock waits for payment; past it, the reservation may be released (step 15)
     reservation-ttl: 15m
+    # Step 16.2: gives back the stock of reservations that stopped part way through
+    interrupted-reservations:
+      # How often the routine runs (ISO-8601)
+      interval: PT1M
+      # A reservation still being made after this was interrupted
+      stale-after: 5m
   ordering:
     # Step 15.3: releases stock held for orders that were never saved
     reconciliation:
