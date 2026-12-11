@@ -30,7 +30,8 @@ import static com.brotherselectronics.orderregistration.inventory.domain.entitie
  * does not retry on its own, so this class does, with a short random pause, and counts the retries.
  *
  * <p>It reuses the production repositories: {@code MongoTemplate} joins the transaction that the
- * {@link MongoTransactionManager} binds to the thread. It needs a replica set, which the test container is.
+ * {@link MongoTransactionManager} binds to the thread. It needs a replica set: a standalone MongoDB refuses
+ * transactions, so the experiment starts its own.
  * Deliberately left out, as the experiment does not need them: answering a repeated order id, and recording the
  * product that lacked stock (a refused reservation leaves nothing behind).
  */

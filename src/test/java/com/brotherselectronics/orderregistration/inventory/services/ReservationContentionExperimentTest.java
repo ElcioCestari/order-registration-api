@@ -11,6 +11,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.mongodb.MongoDatabaseFactory;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.mongodb.MongoDBContainer;
+import org.testcontainers.utility.DockerImageName;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +35,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>One warm-up race per approach is discarded, then the approaches alternate race by race, so a slower moment
  * of the machine does not fall on one of them only.
+ *
+ * <p>Transactions need a replica set, and the MongoDB the other tests share is standalone, like the one in
+ * docker-compose.yml. So this class gets its own MongoDB, a one-node replica set, and both approaches race on it.
  */
 @SpringBootTest
 class ReservationContentionExperimentTest {
@@ -37,6 +45,20 @@ class ReservationContentionExperimentTest {
     private static final int ORDERS = 50;
     private static final int RACES = 7;
 
+    private static final MongoDBContainer REPLICA_SET =
+            new MongoDBContainer(DockerImageName.parse("mongo:6.0")).withReplicaSet();
+
+    static {
+        REPLICA_SET.start();
+    }
+
+    @DynamicPropertySource
+    static void useTheReplicaSet(DynamicPropertyRegistry registry) {
+        registry.add("spring.mongodb.uri", () -> REPLICA_SET.getReplicaSetUrl("order-registration-experiment"));
+    }
+
+    @Autowired
+    private MongoTemplate mongoTemplate;
     @Autowired
     private StockReservationService compensation;
     @Autowired
@@ -49,6 +71,8 @@ class ReservationContentionExperimentTest {
 
     @BeforeEach
     void setUp() {
+        // guard: the numbers only mean something if the race really runs on the replica set
+        assertThat(mongoTemplate.executeCommand("{hello: 1}").getString("setName")).isNotBlank();
         transaction = new TransactionalStockReservation(inventory, reservations, databaseFactory);
     }
 
