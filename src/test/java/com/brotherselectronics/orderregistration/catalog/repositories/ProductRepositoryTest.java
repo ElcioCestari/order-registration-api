@@ -149,7 +149,7 @@ class ProductRepositoryTest {
     }
 
     @Test
-    void findPage_whenAProductHasNoCost_thenStillListsIt() {
+    void findPage_whenProductHasNoCost_thenStillListsIt() {
         var withoutCost = new ProductFaker().getEntity();
         withoutCost.setUnitPurchasePrice(null);
         repository.save(withoutCost);
