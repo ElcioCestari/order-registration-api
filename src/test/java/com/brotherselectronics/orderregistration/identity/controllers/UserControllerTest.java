@@ -191,6 +191,30 @@ class UserControllerTest {
 
     @Test
     @WithMockUser(authorities = {"ADMIN"})
+    @Order(43)
+    void save_whenThePasswordIsOver72Bytes_thenReturnBadRequest() throws Exception {
+        mockMvc.perform(post(PATH)
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"%s"}
+                                """.formatted(randomUUID().toString(), "ç".repeat(37))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(43)
+    void update_whenThePasswordIsOver72Bytes_thenReturnBadRequest() throws Exception {
+        mockMvc.perform(put(PATH + "/" + responseDTO.getId())
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"password":"%s"}
+                                """.formatted("ç".repeat(37))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
     @Order(50)
     void delete() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.delete(PATH + "/" + responseDTO.getId()))
