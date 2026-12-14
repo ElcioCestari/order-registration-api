@@ -2,6 +2,7 @@ package com.brotherselectronics.orderregistration.catalog.controllers.docs;
 
 import com.brotherselectronics.orderregistration.catalog.dtos.CatalogProductResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,8 @@ public interface ProductControllerSwagger {
                                                             @Min(0)
                                                             int page,
                                                             @RequestParam(required = false, defaultValue = "name")
+                                                            @Parameter(description = "name, category or unitPurchaseSale,"
+                                                                    + " optionally followed by its direction: name,desc")
                                                             @Valid
                                                             @NotNull
                                                             String[] sort);

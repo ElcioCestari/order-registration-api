@@ -40,6 +40,8 @@ public interface AdminProductControllerSwagger {
                                                      @Parameter(description = "ACTIVE or INACTIVE; omit for all")
                                                      ProductStatus status,
                                                      @RequestParam(required = false, defaultValue = "name")
+                                                     @Parameter(description = "name, category, unitPurchaseSale, unitPurchasePrice or status,"
+                                                             + " optionally followed by its direction: name,desc")
                                                      @Valid
                                                      @NotNull
                                                      String[] sort);

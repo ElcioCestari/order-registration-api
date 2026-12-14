@@ -23,7 +23,6 @@ import org.mockito.quality.Strictness;
 import java.util.List;
 import java.util.Optional;
 
-import static java.lang.String.valueOf;
 import static java.util.Optional.ofNullable;
 import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
 import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.INACTIVE;
@@ -71,7 +70,7 @@ class ProductServiceTest {
     void findAllPageable_whenHasNotDataThenReturnEmptyList() {
         var pageable = PageRequest.of(1, 2, Sort.by("name"));
 
-        when(repository.findAll(pageable))
+        when(repository.findPage(null, pageable))
                 .thenReturn(new PageImpl<>((List<Product>) fake.getEmptyEntityCollection()));
 
         assertThat(service.findAll(1, 2, null, "name")).isEmpty();
@@ -80,13 +79,13 @@ class ProductServiceTest {
     @Test
     void findAllPageable_whenHasDataThenReturnNotEmptyList() {
         var pageable = PageRequest.of(1, 2, Sort.by("name"));
-        when(repository.findAll(any(Pageable.class)))
+        when(repository.findPage(any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>((List<Product>) fake.getEntityCollection(20)));
         Page<ProductResponseDTO> all = service.findAll(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
                 null,
-                valueOf(pageable.getSort()));
+                "name");
 
         assertThat(all).isNotEmpty();
     }
