@@ -107,6 +107,23 @@ class CustomerSignUpTest {
         signUp(username, password, name, email).andExpect(status().isBadRequest());
     }
 
+    /** 37 characters pass @Size(max = 72), but "ç" takes two bytes and BCrypt accepts 72. */
+    @Test
+    void signUp_whenThePasswordIsOver72Bytes_thenBadRequestOnThePassword() throws Exception {
+        signUp(unique(), "ç".repeat(37), "Ana", unique() + "@example.com")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorList[0].field").value("password"));
+    }
+
+    @Test
+    void signUp_whenThePasswordHasExactly72Bytes_thenTheCustomerCanLogIn() throws Exception {
+        String username = unique();
+        String password = "ç".repeat(36);
+        signUp(username, password, "Ana", username + "@example.com").andExpect(status().isCreated());
+
+        mockMvc.perform(post("/users/login").with(httpBasic(username, password))).andExpect(status().isOk());
+    }
+
     private ResultActions signUp(String username, String password, String name, String email) throws Exception {
         String body = """
                 {"username":"%s","password":"%s","name":"%s","email":"%s"}
