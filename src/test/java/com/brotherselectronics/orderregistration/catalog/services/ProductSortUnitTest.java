@@ -16,30 +16,30 @@ import static org.springframework.data.domain.Sort.Order.desc;
 class ProductSortUnitTest {
 
     @Test
-    void aFieldAloneIsAscending() {
+    void fieldAlone_isAscending() {
         assertThat(ProductSort.parse(CATALOG_FIELDS, "name")).isEqualTo(Sort.by(asc("name")));
     }
 
     @Test
-    void theDirectionFollowsItsField() {
+    void direction_followsItsField() {
         assertThat(ProductSort.parse(CATALOG_FIELDS, "unitPurchaseSale", "desc", "name"))
                 .isEqualTo(Sort.by(desc("unitPurchaseSale"), asc("name")));
     }
 
     @Test
-    void aRepeatedParameterReadsTheSame() {
+    void repeatedParameter_readsTheSame() {
         assertThat(ProductSort.parse(CATALOG_FIELDS, "unitPurchaseSale,DESC", "name"))
                 .isEqualTo(Sort.by(desc("unitPurchaseSale"), asc("name")));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"unitPurchasePrice", "status", "banana", "desc", ""})
-    void theCatalogRefusesWhatItDoesNotShow(String field) {
+    void catalog_refusesWhatItDoesNotShow(String field) {
         assertThatThrownBy(() -> ProductSort.parse(CATALOG_FIELDS, field)).isInstanceOf(BadRequestException.class);
     }
 
     @Test
-    void theAdminMaySortByCost() {
+    void admin_maySortByCost() {
         assertThat(ProductSort.parse(ADMIN_FIELDS, "unitPurchasePrice")).isEqualTo(Sort.by(asc("unitPurchasePrice")));
     }
 }

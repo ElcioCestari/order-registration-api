@@ -35,8 +35,8 @@ public interface ProductControllerSwagger {
                                                             @Min(0)
                                                             int page,
                                                             @RequestParam(required = false, defaultValue = "name")
-                                                            @Parameter(description = "name, category or unitPurchaseSale,"
-                                                                    + " optionally followed by its direction: name,desc")
+                                                            @Parameter(description = "name, category, unitPurchaseSale;"
+                                                                    + " takes a direction: name,desc")
                                                             @Valid
                                                             @NotNull
                                                             String[] sort);

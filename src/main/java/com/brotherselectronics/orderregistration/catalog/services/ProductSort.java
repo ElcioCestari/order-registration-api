@@ -21,7 +21,7 @@ final class ProductSort {
     private ProductSort() {
     }
 
-    /** @throws BadRequestException for a field that is not allowed, instead of ignoring it in silence */
+    /** Refuses a field that is not allowed with a {@link BadRequestException}, instead of ignoring it. */
     static Sort parse(Set<String> allowed, String... sort) {
         List<Sort.Order> orders = new ArrayList<>();
         // Spring splits "name,desc" into two values, but leaves the commas when the parameter is repeated
