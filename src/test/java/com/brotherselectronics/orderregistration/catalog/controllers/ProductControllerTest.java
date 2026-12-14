@@ -64,6 +64,22 @@ class ProductControllerTest {
 
     @Test
     @WithMockUser(authorities = {"CUSTOMER"})
+    void findAll_sortsInBothDirections() throws Exception {
+        mockMvc.perform(get(PATH).param("sort", "unitPurchaseSale,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].unitPurchaseSale").exists());
+    }
+
+    /** The order alone would tell a customer which products cost the store more (D3). */
+    @Test
+    @WithMockUser(authorities = {"CUSTOMER"})
+    void findAll_doesNotSortByTheCost() throws Exception {
+        mockMvc.perform(get(PATH).param("sort", "unitPurchasePrice"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = {"CUSTOMER"})
     void findAll_unpaged_hidesTheCost() throws Exception {
         mockMvc.perform(get(PATH + "/all"))
                 .andExpect(status().isOk())

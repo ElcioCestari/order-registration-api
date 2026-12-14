@@ -21,6 +21,8 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 import static com.brotherselectronics.orderregistration.catalog.domain.entities.ProductStatus.ACTIVE;
+import static com.brotherselectronics.orderregistration.catalog.services.ProductSort.ADMIN_FIELDS;
+import static com.brotherselectronics.orderregistration.catalog.services.ProductSort.CATALOG_FIELDS;
 
 /**
  * Products for both audiences: the ADMIN management view ({@link ProductResponseDTO}, with the cost price)
@@ -45,8 +47,8 @@ public class ProductService {
 
     @Cacheable(CATALOG_LISTS)
     public Page<CatalogProductResponseDTO> findCatalog(final Integer page, final Integer size, final String... sort) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sort));
-        Page<Product> productPage = productRepository.findAllByStatus(ACTIVE, pageable);
+        Pageable pageable = PageRequest.of(page, size, ProductSort.parse(CATALOG_FIELDS, sort));
+        Page<Product> productPage = productRepository.findPage(ACTIVE, pageable);
         return new PageImpl<>(mapper.toCatalogResponseList(productPage.toList()), pageable,
                 productPage.getTotalElements());
     }
@@ -69,10 +71,8 @@ public class ProductService {
     @Cacheable(ADMIN_LISTS)
     public Page<ProductResponseDTO> findAll(final Integer page, final Integer size, final ProductStatus status,
                                             final String... sort) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sort));
-        Page<Product> productPage = status == null
-                ? productRepository.findAll(pageable)
-                : productRepository.findAllByStatus(status, pageable);
+        Pageable pageable = PageRequest.of(page, size, ProductSort.parse(ADMIN_FIELDS, sort));
+        Page<Product> productPage = productRepository.findPage(status, pageable);
         return new PageImpl<>(mapper.toDtoResponseList(productPage.toList()), pageable,
                 productPage.getTotalElements());
     }
