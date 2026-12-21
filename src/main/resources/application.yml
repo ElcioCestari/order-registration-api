@@ -18,6 +18,9 @@ spring:
       port: ${REDIS_PORT:6379}
   cache:
     type: redis
+    redis:
+      # Nothing lives forever in the cache: a change made outside the API (straight in MongoDB) is seen after this long
+      time-to-live: ${CACHE_TTL:10m}
 
 app:
   inventory:
