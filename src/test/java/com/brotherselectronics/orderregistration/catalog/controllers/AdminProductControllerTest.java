@@ -22,6 +22,7 @@ import static com.brotherselectronics.orderregistration.testsutils.JsonUtils.*;
 import static java.util.Arrays.stream;
 import static java.util.UUID.randomUUID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
@@ -331,6 +332,19 @@ class AdminProductControllerTest {
                 {"name":"cable","category":"ELETRONIC"%s}""".formatted(extra.formatted(tooLong));
         mockMvc.perform(post(PATH).contentType(APPLICATION_JSON).content(reqBody))
                 .andExpect(status().isBadRequest());
+    }
+
+    /** The field messages reach the screen: they come in Portuguese even if the browser asks for English. */
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(55)
+    void save_whenBodyIsRefused_thenFieldMessagesAreInPortuguese() throws Exception {
+        String reqBody = """
+                {"name":"cable","unitPurchaseSale":1.239,"category":"ELETRONIC"}""";
+        mockMvc.perform(post(PATH).contentType(APPLICATION_JSON).header("Accept-Language", "en-US").content(reqBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorList[0].message")
+                        .value(containsString("use até 4 dígitos inteiros e 2 casas decimais")));
     }
 
     @Test

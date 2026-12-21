@@ -4,6 +4,9 @@ spring:
     # (e.g. haveInStock) would be rejected and enums like HttpStatus written as "400 BAD_REQUEST"
     use-jackson2-defaults: true
   web:
+    # The field messages of Bean Validation reach the screen: always Portuguese, whatever the browser's language
+    locale: pt-BR
+    locale-resolver: fixed
     cors:
       allowed-origins: ${ALLOWED_HOST:http://localhost:4200}
       allowed-methods: '*'
