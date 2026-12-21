@@ -156,6 +156,13 @@ class AuthorizationRulesTest {
             # Documentation
             GET,    /v3/api-docs,            CUSTOMER,  allowed
             GET,    /v3/api-docs,            ANONYMOUS, 401
+            # Observability: health is public (probes), the other actuator endpoints are ADMIN only
+            GET,    /actuator/health,        ANONYMOUS, allowed
+            GET,    /actuator/health/liveness, ANONYMOUS, allowed
+            GET,    /actuator/health/readiness, ANONYMOUS, allowed
+            GET,    /actuator/metrics,       ANONYMOUS, 401
+            GET,    /actuator/metrics,       CUSTOMER,  403
+            GET,    /actuator/metrics,       ADMIN,     allowed
             # Not listed: denied by default
             GET,    /not-mapped,             ADMIN,     403
             GET,    /not-mapped,             ANONYMOUS, 401
