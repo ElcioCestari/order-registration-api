@@ -60,8 +60,14 @@ Plano do frontend: `../order-registration-frontend/FRONTEND_EVOLUTION_PLAN.md`.
 
 ### Próximos passos (em ordem de prioridade; um conceito por PR, proposta antes de implementar)
 1. **Observabilidade, agnóstica de fornecedor** (pedido do dono, alvo: rodar na Azure usando as ferramentas dela sem
-   prender o código a ela). Direção: OpenTelemetry/OTLP + Micrometer, Collector entre a aplicação e o destino, logs JSON
-   com `traceId`, health probes. Proposta detalhada no PR/doc do passo; decisões ainda abertas com o dono.
+   prender o código a ela). **Quem implementa é o dono, para aprender o tema**; o Claude explica, sugere o próximo passo,
+   tira dúvidas e revisa o PR, mas não escreve o código dessa frente, salvo se o dono pedir. Direção: OpenTelemetry/OTLP +
+   Micrometer, Collector entre a aplicação e o destino, logs JSON com `traceId`/`spanId`, health probes. Ordem sugerida, um
+   PR por item: (1) actuator com health e probes (liberar só o health no Spring Security) e logs JSON com `traceId`;
+   (2) métricas com Micrometer, incluindo as de negócio (pedidos, pagamentos, reservas, reconciliações); (3) traces e
+   exportação OTLP; (4) Collector e Grafana (LGTM) no `docker-compose` para ver tudo local; (5) configuração do Collector para
+   Azure Monitor; (6) traces do navegador no front; (7) casos de observabilidade na suíte do QA. Decisões abertas: Container
+   Apps ou AKS, pilha local (Grafana LGTM ou Jaeger e Prometheus), logs só em stdout ou também por OTLP.
 2. **Categoria como cadastro do ADMIN** (D5): API (coleção, `/admin/categories`, produto por id, migração idempotente) e
    front (tela de categorias, formulário lendo da API). Proposta pronta, aguarda as decisões do dono.
 3. **JWT** no lugar de HTTP Basic (depois da categoria; mexe em login, interceptor do front e E2E).
