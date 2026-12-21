@@ -39,6 +39,10 @@ public class SecurityConfig {
                         .requestMatchers(GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                         .hasAnyAuthority(ANY_PROFILE)
 
+                        // Observability
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasAuthority(ADMIN.name())
+
                         // Identity
                         .requestMatchers(POST, "/users/sign-up").permitAll()
                         .requestMatchers(POST, "/users/login").hasAnyAuthority(ANY_PROFILE)
