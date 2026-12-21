@@ -1,5 +1,6 @@
 package com.brotherselectronics.orderregistration.catalog.controllers;
 
+import com.brotherselectronics.orderregistration.catalog.domain.entities.Category;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductRequestDTO;
 import com.brotherselectronics.orderregistration.catalog.dtos.ProductResponseDTO;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,6 +14,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.math.BigDecimal;
 
 import static com.brotherselectronics.orderregistration.testsutils.GenericFactory.buildObjectOfAnyType;
 import static com.brotherselectronics.orderregistration.testsutils.JsonUtils.*;
@@ -40,6 +43,16 @@ class AdminProductControllerTest {
     private MockMvc mockMvc;
     private static ProductResponseDTO product;
 
+    /** A product the API accepts: random data would break the limits (name length, two decimal places). */
+    private static String validBody() {
+        return convertObjectToString(ProductRequestDTO.builder()
+                .name("Wireless mouse").description("Two buttons and a scroll wheel")
+                .unitPurchasePrice(new BigDecimal("25.00"))
+                .unitPurchaseSale(new BigDecimal("49.90"))
+                .category(Category.ELETRONIC)
+                .build());
+    }
+
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
@@ -52,7 +65,7 @@ class AdminProductControllerTest {
     @WithMockUser(authorities = {"ADMIN"})
     @Order(10)
     void save() throws Exception {
-        String reqBody = convertObjectToString(buildObjectOfAnyType(ProductRequestDTO.class));
+        String reqBody = validBody();
         var response = mockMvc.perform(post(PATH)
                         .contentType(APPLICATION_JSON)
                         .content(reqBody))
@@ -159,7 +172,7 @@ class AdminProductControllerTest {
     @WithMockUser(authorities = {"ADMIN"})
     @Order(40)
     void update() throws Exception {
-        String reqBody = convertObjectToString(buildObjectOfAnyType(ProductRequestDTO.class));
+        String reqBody = validBody();
         mockMvc.perform(put(PATH + "/" + product.getId()).contentType(APPLICATION_JSON).content(reqBody))
                 .andDo(print())
                 .andExpect(status().isOk());
@@ -221,7 +234,7 @@ class AdminProductControllerTest {
     @WithMockUser(authorities = {"CUSTOMER"})
     @Order(44)
     void writeOperations_whenUserIsNotAdmin_thenReturnForbidden() throws Exception {
-        String body = convertObjectToString(buildObjectOfAnyType(ProductRequestDTO.class));
+        String body = validBody();
         mockMvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put(PATH + "/" + product.getId()).contentType(APPLICATION_JSON).content(body))
@@ -247,7 +260,7 @@ class AdminProductControllerTest {
     @WithMockUser(authorities = {"ADMIN"})
     @Order(51)
     void findAll_whenFilteredByStatus_thenReturnsOnlyThatStatus() throws Exception {
-        mockMvc.perform(get(PATH).param("status", "INACTIVE").param("size", "1000"))
+        mockMvc.perform(get(PATH).param("status", "INACTIVE").param("size", "100"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].status", everyItem(is("INACTIVE"))))
                 .andExpect(jsonPath("$.content[*].id", hasItem(product.getId())));
@@ -269,7 +282,7 @@ class AdminProductControllerTest {
     @WithMockUser(authorities = {"ADMIN"})
     @Order(51)
     void update_whenProductIsInactive_thenKeepsItInactive() throws Exception {
-        String reqBody = convertObjectToString(buildObjectOfAnyType(ProductRequestDTO.class));
+        String reqBody = validBody();
         mockMvc.perform(put(PATH + "/" + product.getId()).contentType(APPLICATION_JSON).content(reqBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
@@ -292,6 +305,59 @@ class AdminProductControllerTest {
     void activate_whenProductDoesNotExist_thenReturnNotFound() throws Exception {
         mockMvc.perform(post(PATH + "/does-not-exist/activate"))
                 .andExpect(status().isNotFound());
+    }
+
+    /** One page is at most 100 products: a bigger size is refused instead of becoming a heavy query. */
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(54)
+    void findAll_whenSizeIsAboveTheLimit_thenReturnBadRequest() throws Exception {
+        mockMvc.perform(get(PATH).param("size", "100")).andExpect(status().isOk());
+        mockMvc.perform(get(PATH).param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.httpStatus").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    /** Prices have two decimal places and names a limited length; the API enforces it, not only the form. */
+    @ParameterizedTest
+    @ValueSource(strings = {",\"unitPurchaseSale\":1.239", ",\"unitPurchasePrice\":2.001,\"unitPurchaseSale\":5",
+        ",\"unitPurchaseSale\":5,\"description\":\"%s\""})
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(55)
+    void save_whenPriceHasTooManyDecimalsOrDescriptionIsTooLong_thenReturnBadRequest(String extra) throws Exception {
+        String tooLong = "x".repeat(2001);
+        String reqBody = """
+                {"name":"cable","category":"ELETRONIC"%s}""".formatted(extra.formatted(tooLong));
+        mockMvc.perform(post(PATH).contentType(APPLICATION_JSON).content(reqBody))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(56)
+    void save_whenNameIsTooLong_thenReturnBadRequest() throws Exception {
+        String reqBody = """
+                {"name":"%s","unitPurchaseSale":5,"category":"ELETRONIC"}""".formatted("n".repeat(121));
+        mockMvc.perform(post(PATH).contentType(APPLICATION_JSON).content(reqBody))
+                .andExpect(status().isBadRequest());
+    }
+
+    /** A patch carries only some fields: the missing ones are fine, the present ones follow the same rules. */
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    @Order(57)
+    void patchUpdate_validatesOnlyTheFieldsItCarries() throws Exception {
+        mockMvc.perform(patch(PATH + "/" + product.getId()).contentType(APPLICATION_JSON)
+                        .content("{\"unitPurchaseSale\":7.50}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unitPurchaseSale").value("7.50"));
+        mockMvc.perform(patch(PATH + "/" + product.getId()).contentType(APPLICATION_JSON)
+                        .content("{\"unitPurchaseSale\":7.501}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(patch(PATH + "/" + product.getId()).contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"%s\"}".formatted("n".repeat(121))))
+                .andExpect(status().isBadRequest());
     }
 
     /** A product is never removed: the DELETE route is gone. */

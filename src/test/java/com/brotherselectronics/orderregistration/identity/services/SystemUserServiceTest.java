@@ -137,6 +137,25 @@ class SystemUserServiceTest {
     }
 
     @Test
+    void delete_whenItIsTheOnlyAdmin_thenConflictAndNothingIsDeleted() {
+        var admin = SystemUser.Factory.buildAdmin("boss", "password-123");
+        when(repository.findById(admin.getId())).thenReturn(Optional.of(admin));
+        when(repository.countAdmins()).thenReturn(1L);
+        assertThatThrownBy(() -> service.delete(admin.getId()))
+                .isInstanceOf(com.brotherselectronics.orderregistration.shared.exceptions.ConflictException.class);
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
+    void delete_whenThereIsAnotherAdmin_thenDeletesIt() {
+        var admin = SystemUser.Factory.buildAdmin("boss", "password-123");
+        when(repository.findById(admin.getId())).thenReturn(Optional.of(admin));
+        when(repository.countAdmins()).thenReturn(2L);
+        service.delete(admin.getId());
+        verify(repository).delete(admin);
+    }
+
+    @Test
     void delete_whenUserDoesNotExist_thenThrowNotFoundException() {
         when(repository.findById(anyString())).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.delete("missing")).isInstanceOf(NotFoundException.class);

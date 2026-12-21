@@ -11,13 +11,19 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.springframework.http.HttpStatus.CREATED;
+import static java.util.stream.Collectors.toSet;
 import static org.springframework.http.ResponseEntity.ok;
 import static org.springframework.http.ResponseEntity.status;
 
@@ -31,6 +37,7 @@ import static org.springframework.http.ResponseEntity.status;
 @Validated
 public class AdminProductController implements AdminProductControllerSwagger {
     private final ProductService service;
+    private final Validator validator;
 
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponseDTO> findById(@PathVariable("id") String id) {
@@ -40,7 +47,7 @@ public class AdminProductController implements AdminProductControllerSwagger {
     @GetMapping()
     public ResponseEntity<Page<ProductResponseDTO>> findAll(@RequestParam(required = false, defaultValue = "10")
                                                             @Valid
-                                                            @Min(1) int size,
+                                                            @Min(1) @Max(ProductService.MAX_PAGE_SIZE) int size,
                                                             @RequestParam(required = false, defaultValue = "0")
                                                             @Valid
                                                             @Min(0) int page,
@@ -70,6 +77,7 @@ public class AdminProductController implements AdminProductControllerSwagger {
     @PatchMapping("/{id}")
     public ResponseEntity<ProductResponseDTO> patchUpdate(@RequestBody ProductRequestDTO dto,
                                                           @PathVariable String id) {
+        rejectInvalidFields(dto);
         return ok(service.patch(dto, id));
     }
 
@@ -83,4 +91,17 @@ public class AdminProductController implements AdminProductControllerSwagger {
         return ok(service.activate(id));
     }
 
+
+    /**
+     * A patch carries only the fields to change, so the "required" rules do not apply to what is missing;
+     * what is present follows the same rules as a full update (limits, decimal places).
+     */
+    private void rejectInvalidFields(ProductRequestDTO dto) {
+        Set<ConstraintViolation<ProductRequestDTO>> violations = validator.validate(dto).stream()
+                .filter(violation -> violation.getInvalidValue() != null)
+                .collect(toSet());
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.brotherselectronics.orderregistration.catalog.controllers.docs;
 
+import com.brotherselectronics.orderregistration.catalog.services.ProductService;
 import com.brotherselectronics.orderregistration.catalog.dtos.CatalogProductResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
@@ -29,6 +31,7 @@ public interface ProductControllerSwagger {
     ResponseEntity<Page<CatalogProductResponseDTO>> findAll(@RequestParam(required = false, defaultValue = "10")
                                                             @Valid
                                                             @Min(1)
+                                                            @Max(ProductService.MAX_PAGE_SIZE)
                                                             int size,
                                                             @RequestParam(required = false, defaultValue = "0")
                                                             @Valid
