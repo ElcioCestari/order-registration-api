@@ -93,13 +93,18 @@ public class SystemUserService {
                 systemUser.setPassword(encoder.encode(dto.getPassword()));
             }
             if (!isEmpty(dto.getAuthorities())) {
-                systemUser.setAuthorities(dto.getAuthorities().stream()
+                var authorities = dto.getAuthorities().stream()
                         .map(RoleAuthorities::toAuthority)
-                        .collect(toSet()));
+                        .collect(toSet());
+                if (isAdmin(systemUser) && !authorities.contains(toAuthority(ADMIN))) {
+                    requireAnotherAdmin("The only administrator cannot lose the ADMIN role: "
+                            + "give it to another user first");
+                }
+                systemUser.setAuthorities(authorities);
             }
             userRepository.save(systemUser);
             return mapper.toDtoResponse(systemUser);
-        } catch (NotFoundException e) {
+        } catch (NotFoundException | ConflictException e) {
             throw e;
         } catch (Exception e) {
             log.error(e.getMessage(), e);
@@ -110,9 +115,9 @@ public class SystemUserService {
     public void delete(String id) {
         try {
             var user = getUserOrThrowNotFoundException(id);
-            if (user.getAuthorities().contains(toAuthority(ADMIN)) && userRepository.countAdmins() <= 1) {
-                throw new ConflictException(
-                        "The only administrator cannot be deleted: give the ADMIN role to another user first");
+            if (isAdmin(user)) {
+                requireAnotherAdmin("The only administrator cannot be deleted: "
+                        + "give the ADMIN role to another user first");
             }
             userRepository.delete(user);
         } catch (NotFoundException | ConflictException e) {
@@ -120,6 +125,17 @@ public class SystemUserService {
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             throw new InternalApiException();
+        }
+    }
+
+    private static boolean isAdmin(SystemUser user) {
+        return user.getAuthorities().contains(toAuthority(ADMIN));
+    }
+
+    /** The system must keep someone who can manage it: an ADMIN may only go if another one stays. */
+    private void requireAnotherAdmin(String message) {
+        if (userRepository.countAdmins() <= 1) {
+            throw new ConflictException(message);
         }
     }
 
