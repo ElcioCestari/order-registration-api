@@ -50,11 +50,26 @@ Plano do frontend: `../order-registration-frontend/FRONTEND_EVOLUTION_PLAN.md`.
 
 - Forma de trabalho: um conceito por passo, refatoração nunca junto com mudança de comportamento, relatório ao fim
   (arquivos, decisões, testes, pendências) e pausa para revisão antes do próximo passo.
-- Estado (atualizar a cada PR): **API: passos 1–16 concluídos** (último: ADR-0002), mais PRs #39 e #40.
-  **Frontend em andamento** (etapa 3, jornada de compra): 3.5 pagamento. Depois 3.6, 3.7 e a etapa 4 (admin).
-  Novos trabalhos na API só depois do front, salvo bug.
-- Fora da sequência, "para o momento apropriado": categoria como cadastro do ADMIN, JWT, absorver
-  `order-registration-user-api` no módulo Identity, mensageria/Outbox, observabilidade.
+- Estado (atualizar a cada PR), em 2026-12-21: **API: passos 1–16 concluídos** (último: ADR-0002) e **frontend: etapas 0–5
+  concluídas** (Angular 22). Primeira rodada de QA feita e corrigida (limites de `size`, validação de preço e nome, o único
+  ADMIN não pode ser excluído nem rebaixado, mensagens de validação sempre em pt-BR, TTL de 10 min no cache). Sem PR aberto.
+- QA: o agente `qa` (`~/.claude/agents/qa.md`, fora do repositório) valida o comportamento do sistema rodando; a suíte e o
+  histórico ficam em `~/projetos/my/orderregistration/qa/suite.md`. O smoke automatizado roda local: `npm run e2e:smoke` no
+  front (sem job de CI ainda, não há ambiente). Ambiente de teste: API na 8081, banco descartável, front na 4300; nunca a
+  8080 nem o banco `order-registration` do desenvolvimento. O Redis é compartilhado e o cache não é por banco.
+
+### Próximos passos (em ordem de prioridade; um conceito por PR, proposta antes de implementar)
+1. **Observabilidade, agnóstica de fornecedor** (pedido do dono, alvo: rodar na Azure usando as ferramentas dela sem
+   prender o código a ela). Direção: OpenTelemetry/OTLP + Micrometer, Collector entre a aplicação e o destino, logs JSON
+   com `traceId`, health probes. Proposta detalhada no PR/doc do passo; decisões ainda abertas com o dono.
+2. **Categoria como cadastro do ADMIN** (D5): API (coleção, `/admin/categories`, produto por id, migração idempotente) e
+   front (tela de categorias, formulário lendo da API). Proposta pronta, aguarda as decisões do dono.
+3. **JWT** no lugar de HTTP Basic (depois da categoria; mexe em login, interceptor do front e E2E).
+4. Absorver `order-registration-user-api` no módulo Identity e arquivá-la.
+5. Mensageria/Outbox (Fase 4 da especificação) e o restante das Fases 5–6.
+6. Dívida do front (PR próprio, sem mudança de comportamento): Karma para `@angular/build:karma`, OnPush/standalone,
+   avisos de budget de CSS (home e cart).
+7. Testes: casos `@full` do E2E (pagamento recusado, expiração, paginação do catálogo) e um job de CI quando houver ambiente.
 
 ## Branch `local/run-without-docker`
 
