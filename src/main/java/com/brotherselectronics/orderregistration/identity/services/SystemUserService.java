@@ -8,6 +8,7 @@ import com.brotherselectronics.orderregistration.identity.dtos.SystemUserRespons
 import com.brotherselectronics.orderregistration.identity.mappers.SystemUserMapper;
 import com.brotherselectronics.orderregistration.identity.repositories.UserRepository;
 import com.brotherselectronics.orderregistration.identity.exceptions.InternalApiException;
+import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.shared.exceptions.KeyAlreadyExistsException;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,8 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Locale;
 
+import static com.brotherselectronics.orderregistration.identity.Role.ADMIN;
+import static com.brotherselectronics.orderregistration.identity.security.RoleAuthorities.toAuthority;
 import static java.util.stream.Collectors.toSet;
 import static org.springframework.util.CollectionUtils.isEmpty;
 import static org.springframework.util.StringUtils.hasText;
@@ -106,8 +109,13 @@ public class SystemUserService {
 
     public void delete(String id) {
         try {
-            userRepository.delete(getUserOrThrowNotFoundException(id));
-        } catch (NotFoundException e) {
+            var user = getUserOrThrowNotFoundException(id);
+            if (user.getAuthorities().contains(toAuthority(ADMIN)) && userRepository.countAdmins() <= 1) {
+                throw new ConflictException(
+                        "The only administrator cannot be deleted: give the ADMIN role to another user first");
+            }
+            userRepository.delete(user);
+        } catch (NotFoundException | ConflictException e) {
             throw e;
         } catch (Exception e) {
             log.error(e.getMessage(), e);

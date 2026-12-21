@@ -35,6 +35,8 @@ import static com.brotherselectronics.orderregistration.catalog.services.Product
 @Slf4j
 public class ProductService {
 
+    /** The most products one page may hold; a bigger size is a 4xx, not a heavy query. */
+    public static final int MAX_PAGE_SIZE = 100;
     static final String ADMIN_BY_ID = "products";
     static final String ADMIN_LISTS = "productFindAll";
     static final String CATALOG_BY_ID = "catalogProducts";

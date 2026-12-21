@@ -44,6 +44,15 @@ class UserRepositoryTest {
     }
 
     @Test
+    void countAdmins_countsOnlyUsersWithTheAdminRole() {
+        long before = userRepository.countAdmins();
+        userRepository.save(customer("customer-" + randomUUID(), "password-123"));
+        assertThat(userRepository.countAdmins()).isEqualTo(before);
+        userRepository.save(SystemUser.Factory.buildAdmin("admin-" + randomUUID(), "password-123"));
+        assertThat(userRepository.countAdmins()).isEqualTo(before + 1);
+    }
+
+    @Test
     void findByLogin() {
         Optional<SystemUser> user = userRepository.findByUsername(fakeUser.getUsername());
         assertThat(user).isNotNull();

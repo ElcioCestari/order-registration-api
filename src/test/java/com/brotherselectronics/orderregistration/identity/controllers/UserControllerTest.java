@@ -1,6 +1,8 @@
 package com.brotherselectronics.orderregistration.identity.controllers;
 
+import com.brotherselectronics.orderregistration.identity.domain.entities.SystemUser;
 import com.brotherselectronics.orderregistration.identity.dtos.SystemUserResponseDTO;
+import com.brotherselectronics.orderregistration.identity.repositories.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +36,8 @@ class UserControllerTest {
     @Autowired
     private WebApplicationContext context;
     private MockMvc mockMvc;
+    @Autowired
+    private UserRepository userRepository;
     private static SystemUserResponseDTO responseDTO;
 
     @BeforeEach
@@ -217,6 +221,8 @@ class UserControllerTest {
     @WithMockUser(authorities = {"ADMIN"})
     @Order(50)
     void delete() throws Exception {
+        // the user under test became an ADMIN above; another ADMIN keeps the system with someone in charge
+        userRepository.save(SystemUser.Factory.buildAdmin("other-admin-" + randomUUID(), "password-123"));
         mockMvc.perform(MockMvcRequestBuilders.delete(PATH + "/" + responseDTO.getId()))
                 .andDo(print())
                 .andExpect(status().isNoContent());

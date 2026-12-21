@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -95,27 +96,33 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(errorModel, UNPROCESSABLE_ENTITY);
     }
 
-    @ExceptionHandler(value = ConstraintViolationException.class)
-    @ResponseStatus(UNPROCESSABLE_ENTITY)
-    protected ResponseEntity<ErrorModel> handleBeanValidation(ConstraintViolationException ex, WebRequest request) {
+    /** A parameter or field outside its limits is a malformed request (400), like a body that fails @Valid. */
+    @ExceptionHandler(value = {ConstraintViolationException.class, ConstraintDeclarationException.class})
+    @ResponseStatus(BAD_REQUEST)
+    protected ResponseEntity<ErrorModel> handleBeanValidation(Exception ex, WebRequest request) {
         var errorModel = ErrorModel.builder()
-                .httpStatus(UNPROCESSABLE_ENTITY)
+                .httpStatus(BAD_REQUEST)
                 .timestamp(now())
                 .message(ex.getMessage())
                 .build();
-        return new ResponseEntity<>(errorModel, UNPROCESSABLE_ENTITY);
+        return new ResponseEntity<>(errorModel, BAD_REQUEST);
     }
 
-    @ExceptionHandler(value = ConstraintDeclarationException.class)
-    @ResponseStatus(UNPROCESSABLE_ENTITY)
-    protected ResponseEntity<ErrorModel> handleConstraintDeclarationException(ConstraintDeclarationException ex,
-                                                                              WebRequest request) {
+    /**
+     * Everything Spring MVC rejects by itself (missing header, wrong type, unreadable body) answers in the same
+     * format as the rest of the API, not in its own problem+json.
+     */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+                                                             HttpStatusCode statusCode, WebRequest request) {
+        var message = body instanceof ProblemDetail problem && problem.getDetail() != null
+                ? problem.getDetail() : ex.getMessage();
         var errorModel = ErrorModel.builder()
-                .httpStatus(UNPROCESSABLE_ENTITY)
+                .httpStatus(HttpStatus.valueOf(statusCode.value()))
                 .timestamp(now())
-                .message(ex.getMessage())
+                .message(message)
                 .build();
-        return new ResponseEntity<>(errorModel, UNPROCESSABLE_ENTITY);
+        return new ResponseEntity<>(errorModel, headers, statusCode);
     }
 
     @Override //TODO -check exception return

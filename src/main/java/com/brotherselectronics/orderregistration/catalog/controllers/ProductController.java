@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
@@ -32,7 +33,7 @@ public class ProductController implements ProductControllerSwagger {
     @GetMapping()
     public ResponseEntity<Page<CatalogProductResponseDTO>> findAll(@RequestParam(required = false, defaultValue = "10")
                                                                    @Valid
-                                                                   @Min(1) int size,
+                                                                   @Min(1) @Max(ProductService.MAX_PAGE_SIZE) int size,
                                                                    @RequestParam(required = false, defaultValue = "0")
                                                                    @Valid
                                                                    @Min(0) int page,

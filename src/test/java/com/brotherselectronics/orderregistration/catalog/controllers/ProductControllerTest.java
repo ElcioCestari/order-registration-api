@@ -97,7 +97,7 @@ class ProductControllerTest {
 
         mockMvc.perform(get(PATH + "/" + inactive.getId()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get(PATH).param("size", "1000"))
+        mockMvc.perform(get(PATH).param("size", "100"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content" + byId.substring(1)).isEmpty());
         mockMvc.perform(get(PATH + "/all"))
