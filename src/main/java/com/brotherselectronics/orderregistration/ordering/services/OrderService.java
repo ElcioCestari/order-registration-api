@@ -21,6 +21,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.BadRequestExc
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import com.brotherselectronics.orderregistration.shared.exceptions.UnprocessableEntityException;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,7 @@ public class OrderService {
     private final UserDirectory userDirectory;
     private final StockReservations stockReservations;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
     /**
      * Places an order for the logged-in customer: prices from the catalog, total computed here, stock reserved.
@@ -139,7 +141,9 @@ public class OrderService {
         }
 
         Order order = Order.place(orderId, customerId, items, clock.instant());
-        return OrderResponseDTO.from(orderRepository.insert(order));
+        Order inserted = orderRepository.insert(order);
+        meterRegistry.counter("orders.placed").increment();
+        return OrderResponseDTO.from(inserted);
     }
 
     private OrderResponseDTO findPlaced(String orderId) {

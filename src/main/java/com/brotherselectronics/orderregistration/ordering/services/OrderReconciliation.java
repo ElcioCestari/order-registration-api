@@ -4,6 +4,7 @@ import com.brotherselectronics.orderregistration.inventory.StockReservations;
 import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderIdempotencyKey;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderIdempotencyKeyRepository;
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -42,6 +43,7 @@ public class OrderReconciliation {
     private final OrderRepository orders;
     private final OrderIdempotencyKeyRepository idempotencyKeys;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
     @Scheduled(fixedDelayString = "${app.ordering.reconciliation.interval}")
     public void releaseOrphanReservations() {
@@ -70,6 +72,7 @@ public class OrderReconciliation {
         }
         stockReservations.release(orderId);
         key.ifPresent(k -> idempotencyKeys.deleteById(k.getId()));
+        meterRegistry.counter("reconciliations", "type", "orphan_reservation").increment();
         log.warn("Reservation of order {} had no order: stock released", orderId);
     }
 

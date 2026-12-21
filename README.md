@@ -45,10 +45,24 @@ Every endpoint needs HTTP Basic authentication, except the customer sign-up. Any
 | `POST /payments` (pay an own order), `GET /payments/{orderId}`   | CUSTOMER       |
 | `GET /admin/payments/{orderId}` (any payment)                    | ADMIN          |
 | Swagger UI and `/v3/api-docs`                                    | any profile    |
+| `GET /actuator/health/**` (health, liveness and readiness)       | anyone         |
+| `GET /actuator/metrics`, `GET /actuator/prometheus`              | ADMIN          |
 
 `POST /orders` requires an `Idempotency-Key` header: a new value (a UUID) for each purchase, sent again unchanged
 to retry it. Repeating a request with the same key within 24 hours answers the order it already created instead of
 placing another; the same key with other items is a 422, and a key whose first request is still running is a 409.
+
+Besides the standard JVM and HTTP metrics, `/actuator/prometheus` counts what the shop does:
+
+| Metric                      | Tag                                                     |
+|-----------------------------|---------------------------------------------------------|
+| `orders_placed_total`       |                                                         |
+| `orders_finished_total`     | `status`: `confirmed`, `payment_failed`, `expired`      |
+| `payments_decided_total`    | `result`: `approved`, `rejected`, `expired`             |
+| `stock_reservations_total`  | `outcome`: `reserved`, `out_of_stock`                   |
+| `reconciliations_total`     | `type`: `unfinished_order`, `unanswered_payment`, `expired_order`, `orphan_reservation`, `interrupted_reservation` |
+
+A counter shows up after its first event and starts over when the application restarts.
 
 The full contract is in the Swagger UI: `http://localhost:8080/swagger-ui.html`.
 

@@ -3,6 +3,7 @@ package com.brotherselectronics.orderregistration.inventory.services;
 import com.brotherselectronics.orderregistration.inventory.domain.entities.StockReservation;
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -47,15 +48,17 @@ public class InterruptedReservations {
     private final StockReservationRepository reservations;
     private final InventoryRepository inventory;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
     private final Duration staleAfter;
 
     public InterruptedReservations(StockReservationRepository reservations, InventoryRepository inventory,
-                                   Clock clock,
+                                   Clock clock, MeterRegistry meterRegistry,
                                    @Value("${app.inventory.interrupted-reservations.stale-after}")
                                    Duration staleAfter) {
         this.reservations = reservations;
         this.inventory = inventory;
         this.clock = clock;
+        this.meterRegistry = meterRegistry;
         this.staleAfter = staleAfter;
     }
 
@@ -81,6 +84,7 @@ public class InterruptedReservations {
         }
         reservation.getLines().forEach(line -> inventory.unreserve(line.productId(), orderId, line.quantity()));
         if (reservations.deleteIfStatus(orderId, INTERRUPTED)) {
+            meterRegistry.counter("reconciliations", "type", "interrupted_reservation").increment();
             log.warn("Reservation of order {} was interrupted: stock given back", orderId);
         }
     }

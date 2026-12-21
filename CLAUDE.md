@@ -52,7 +52,9 @@ Plano do frontend: `../order-registration-frontend/FRONTEND_EVOLUTION_PLAN.md`.
   (arquivos, decisões, testes, pendências) e pausa para revisão antes do próximo passo.
 - Estado (atualizar a cada PR), em 2026-12-21: **API: passos 1–16 concluídos** (último: ADR-0002) e **frontend: etapas 0–5
   concluídas** (Angular 22). Primeira rodada de QA feita e corrigida (limites de `size`, validação de preço e nome, o único
-  ADMIN não pode ser excluído nem rebaixado, mensagens de validação sempre em pt-BR, TTL de 10 min no cache). Sem PR aberto.
+  ADMIN não pode ser excluído nem rebaixado, mensagens de validação sempre em pt-BR, TTL de 10 min no cache).
+- Observabilidade: itens 1 (health, probes, logs JSON) e 2 (métricas em `/actuator/prometheus`, incluindo as de negócio,
+  listadas no README) feitos; próximo: item 3 (traces e OTLP).
 - QA: o agente `qa` (`~/.claude/agents/qa.md`, fora do repositório) valida o comportamento do sistema rodando; a suíte e o
   histórico ficam em `~/projetos/my/orderregistration/qa/suite.md`. O smoke automatizado roda local: `npm run e2e:smoke` no
   front (sem job de CI ainda, não há ambiente). Ambiente de teste: API na 8081, banco descartável, front na 4300; nunca a
@@ -61,7 +63,7 @@ Plano do frontend: `../order-registration-frontend/FRONTEND_EVOLUTION_PLAN.md`.
 ### Próximos passos (em ordem de prioridade; um conceito por PR, proposta antes de implementar)
 1. **Observabilidade, agnóstica de fornecedor** (pedido do dono, alvo: rodar na Azure usando as ferramentas dela sem
    prender o código a ela). **Quem implementa é o dono, para aprender o tema**; o Claude explica, sugere o próximo passo,
-   tira dúvidas e revisa o PR, mas não escreve o código dessa frente, salvo se o dono pedir. Direção: OpenTelemetry/OTLP +
+   tira dúvidas e revisa o PR, mas não escreve o código dessa frente, salvo se o dono pedir (no item 2 o dono começou e pediu ao Claude para terminar). Direção: OpenTelemetry/OTLP +
    Micrometer, Collector entre a aplicação e o destino, logs JSON com `traceId`/`spanId`, health probes. Ordem sugerida, um
    PR por item: (1) actuator com health e probes (liberar só o health no Spring Security) e logs JSON com `traceId`;
    (2) métricas com Micrometer, incluindo as de negócio (pedidos, pagamentos, reservas, reconciliações); (3) traces e

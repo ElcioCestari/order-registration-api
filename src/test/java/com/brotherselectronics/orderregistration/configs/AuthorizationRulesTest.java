@@ -163,6 +163,9 @@ class AuthorizationRulesTest {
             GET,    /actuator/metrics,       ANONYMOUS, 401
             GET,    /actuator/metrics,       CUSTOMER,  403
             GET,    /actuator/metrics,       ADMIN,     allowed
+            GET,    /actuator/prometheus,    ANONYMOUS, 401
+            GET,    /actuator/prometheus,    CUSTOMER,  403
+            GET,    /actuator/prometheus,    ADMIN,     allowed
             # Not listed: denied by default
             GET,    /not-mapped,             ADMIN,     403
             GET,    /not-mapped,             ANONYMOUS, 401

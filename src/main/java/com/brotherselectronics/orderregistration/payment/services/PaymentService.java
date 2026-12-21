@@ -12,10 +12,12 @@ import com.brotherselectronics.orderregistration.payment.gateway.PaymentGateway.
 import com.brotherselectronics.orderregistration.payment.repositories.PaymentRepository;
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.util.Locale;
 
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.APPROVED;
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.EXPIRED;
@@ -32,6 +34,7 @@ public class PaymentService {
     private final OrderFinisher orderFinisher;
     private final UserDirectory userDirectory;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
     /**
      * Pays one of the logged-in customer's orders: one attempt per order, for the order total.
@@ -75,6 +78,7 @@ public class PaymentService {
             // the reconciliation decided it first (no answer for too long): its decision stands
             throw new ConflictException("Payment of order %s was already decided".formatted(orderId));
         }
+        meterRegistry.counter("payments.decided", "result", status.name().toLowerCase(Locale.ROOT)).increment();
         orderFinisher.finish(orderId, status);
         payment.setStatus(status);
         return PaymentResponseDTO.from(payment);

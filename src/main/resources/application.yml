@@ -60,6 +60,13 @@ app:
     password: ${ADMIN_PASSWORD:}
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - metrics
+          - prometheus
   endpoint:
     health:
       probes:
