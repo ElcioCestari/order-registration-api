@@ -122,6 +122,46 @@ class SystemUserServiceTest {
     }
 
     @Test
+    void update_whenTheOnlyAdminLosesTheRole_thenConflictAndNothingIsSaved() {
+        var admin = SystemUser.Factory.buildAdmin("boss", "password-123");
+        when(repository.findById(admin.getId())).thenReturn(Optional.of(admin));
+        when(repository.countAdmins()).thenReturn(1L);
+        var dto = new SystemUserUpdateRequestDTO();
+        dto.setAuthorities(Set.of(Role.CUSTOMER));
+
+        assertThatThrownBy(() -> service.update(dto, admin.getId()))
+                .isInstanceOf(com.brotherselectronics.orderregistration.shared.exceptions.ConflictException.class);
+        verify(repository, never()).save(any());
+        assertThat(admin.getAuthorities()).extracting("authority").containsExactly(Role.ADMIN.name());
+    }
+
+    @Test
+    void update_whenAnotherAdminStays_thenTheRoleCanGo() {
+        var admin = SystemUser.Factory.buildAdmin("boss", "password-123");
+        when(repository.findById(admin.getId())).thenReturn(Optional.of(admin));
+        when(repository.countAdmins()).thenReturn(2L);
+        var dto = new SystemUserUpdateRequestDTO();
+        dto.setAuthorities(Set.of(Role.CUSTOMER));
+
+        service.update(dto, admin.getId());
+
+        verify(repository).save(admin);
+        assertThat(admin.getAuthorities()).extracting("authority").containsExactly(Role.CUSTOMER.name());
+    }
+
+    @Test
+    void update_whenTheOnlyAdminKeepsTheRole_thenItIsSaved() {
+        var admin = SystemUser.Factory.buildAdmin("boss", "password-123");
+        when(repository.findById(admin.getId())).thenReturn(Optional.of(admin));
+        var dto = new SystemUserUpdateRequestDTO();
+        dto.setAuthorities(Set.of(Role.ADMIN, Role.CUSTOMER));
+
+        service.update(dto, admin.getId());
+
+        verify(repository).save(admin);
+    }
+
+    @Test
     void update_whenUserDoesNotExist_thenThrowNotFoundException() {
         when(repository.findById(anyString())).thenReturn(Optional.empty());
         var dto = new SystemUserUpdateRequestDTO();
