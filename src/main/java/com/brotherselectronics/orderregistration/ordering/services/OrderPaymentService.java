@@ -9,11 +9,13 @@ import com.brotherselectronics.orderregistration.ordering.domain.entities.OrderS
 import com.brotherselectronics.orderregistration.ordering.repositories.OrderRepository;
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderStatus.CONFIRMED;
@@ -35,6 +37,7 @@ public class OrderPaymentService implements OrderPayments {
 
     private final OrderRepository orderRepository;
     private final StockReservations stockReservations;
+    private final MeterRegistry meterRegistry;
 
     @Override
     public Optional<OrderToPay> findCustomerOrder(String orderId, String customerId) {
@@ -66,7 +69,7 @@ public class OrderPaymentService implements OrderPayments {
             }
         }
         stockReservations.confirm(orderId);
-        orderRepository.transition(orderId, PENDING_PAYMENT, CONFIRMED);
+        finish(orderId, CONFIRMED);
     }
 
     @Override
@@ -89,7 +92,14 @@ public class OrderPaymentService implements OrderPayments {
             throw new ConflictException("Order %s is %s; it cannot become %s".formatted(orderId, current, to));
         }
         stockReservations.release(orderId);
-        orderRepository.transition(orderId, PENDING_PAYMENT, to);
+        finish(orderId, to);
+    }
+
+    /** Counts the order only for the call that moved it, so finishing twice counts once. */
+    private void finish(String orderId, OrderStatus to) {
+        if (orderRepository.transition(orderId, PENDING_PAYMENT, to)) {
+            meterRegistry.counter("orders.finished", "status", to.name().toLowerCase(Locale.ROOT)).increment();
+        }
     }
 
     private OrderStatus statusOf(String orderId) {

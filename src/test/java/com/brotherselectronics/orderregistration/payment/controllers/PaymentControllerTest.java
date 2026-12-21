@@ -17,6 +17,7 @@ import com.brotherselectronics.orderregistration.payment.repositories.PaymentRep
 import com.brotherselectronics.orderregistration.payment.services.PaymentService;
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.jayway.jsonpath.JsonPath;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,6 +84,8 @@ class PaymentControllerTest {
     private PaymentRepository payments;
     @Autowired
     private PaymentService service;
+    @Autowired
+    private MeterRegistry meterRegistry;
     @MockitoBean
     private PaymentGateway gateway;
     private MockMvc mockMvc;
@@ -121,6 +124,18 @@ class PaymentControllerTest {
         assertThat(saved.getStatus()).isEqualTo(APPROVED);
         assertThat(saved.getCustomerId()).isEqualTo(customer.getId());
         assertThat(saved.getDecidedAt()).isNotNull();
+    }
+
+    @Test
+    void pay_whenApproved_thenCountsThePaymentAndTheFinishedOrder() throws Exception {
+        double approved = meterRegistry.counter("payments.decided", "result", "approved").count();
+        double confirmed = meterRegistry.counter("orders.finished", "status", "confirmed").count();
+
+        pay("""
+                {"orderId":"%s","method":"PIX"}""".formatted(orderId)).andExpect(status().isCreated());
+
+        assertThat(meterRegistry.counter("payments.decided", "result", "approved").count()).isEqualTo(approved + 1);
+        assertThat(meterRegistry.counter("orders.finished", "status", "confirmed").count()).isEqualTo(confirmed + 1);
     }
 
     @Test

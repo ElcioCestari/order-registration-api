@@ -9,6 +9,7 @@ import com.brotherselectronics.orderregistration.inventory.repositories.Inventor
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -39,14 +40,17 @@ public class StockReservationService implements StockReservations {
     private final InventoryRepository inventory;
     private final StockReservationRepository reservations;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
     private final Duration ttl;
 
     public StockReservationService(InventoryRepository inventory, StockReservationRepository reservations,
-                                   Clock clock, @Value("${app.inventory.reservation-ttl}") Duration ttl) {
+                                   Clock clock, @Value("${app.inventory.reservation-ttl}") Duration ttl,
+                                   MeterRegistry meterRegistry) {
         this.inventory = inventory;
         this.reservations = reservations;
         this.clock = clock;
         this.ttl = ttl;
+        this.meterRegistry = meterRegistry;
     }
 
     @Override
@@ -73,6 +77,7 @@ public class StockReservationService implements StockReservations {
             if (!inventory.reserve(line.productId(), orderId, line.quantity())) {
                 held.forEach(h -> inventory.unreserve(h.productId(), orderId, h.quantity()));
                 reservations.markFailed(orderId, line.productId());
+                count("out_of_stock");
                 return new ReservationResult.OutOfStock(line.productId());
             }
             held.add(line);
@@ -84,6 +89,7 @@ public class StockReservationService implements StockReservations {
             throw new ConflictException(
                     "The reservation of order %s was interrupted; place the order again".formatted(orderId));
         }
+        count("reserved");
         return new ReservationResult.Reserved();
     }
 
@@ -121,6 +127,10 @@ public class StockReservationService implements StockReservations {
                 // CONFIRMED: already done
             }
         }
+    }
+
+    private void count(String outcome) {
+        meterRegistry.counter("stock.reservations", "outcome", outcome).increment();
     }
 
     private static ConflictException inProgress(String orderId) {

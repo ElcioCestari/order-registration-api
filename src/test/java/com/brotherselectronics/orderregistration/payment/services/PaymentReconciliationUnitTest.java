@@ -5,6 +5,7 @@ import com.brotherselectronics.orderregistration.ordering.PendingOrder;
 import com.brotherselectronics.orderregistration.payment.domain.entities.Payment;
 import com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus;
 import com.brotherselectronics.orderregistration.payment.repositories.PaymentRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -35,12 +36,14 @@ class PaymentReconciliationUnitTest {
     private final OrderPayments orderPayments = mock(OrderPayments.class);
     private final PaymentRepository payments = mock(PaymentRepository.class);
     private final OrderFinisher orderFinisher = mock(OrderFinisher.class);
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private PaymentReconciliation reconciliation;
 
     @BeforeEach
     void setUp() {
         reconciliation = new PaymentReconciliation(orderPayments, payments, orderFinisher,
-                Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15));
+                Clock.fixed(NOW, ZoneOffset.UTC), registry,
+                Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15));
         when(orderPayments.findAwaitingPayment(any())).thenReturn(List.of());
     }
 
@@ -160,6 +163,18 @@ class PaymentReconciliationUnitTest {
         reconciliation.reconcile();
 
         verify(orderFinisher).finish("o1", EXPIRED);
+    }
+
+    @Test
+    void reconcile_countsWhatItDidAndOnlyThat() {
+        unpaid("o1", NOW.minus(Duration.ofMinutes(16)));
+        when(payments.insertIfAbsent(any())).thenReturn(true, false);
+
+        reconciliation.reconcile();
+        reconciliation.reconcile();
+
+        assertThat(registry.counter("reconciliations", "type", "expired_order").count()).isEqualTo(1);
+        assertThat(registry.counter("payments.decided", "result", "expired").count()).isEqualTo(1);
     }
 
     private void unpaid(String orderId, Instant placedAt) {

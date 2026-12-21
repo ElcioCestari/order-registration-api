@@ -9,6 +9,7 @@ import com.brotherselectronics.orderregistration.inventory.domain.entities.Stock
 import com.brotherselectronics.orderregistration.inventory.repositories.InventoryRepository;
 import com.brotherselectronics.orderregistration.inventory.repositories.StockReservationRepository;
 import com.brotherselectronics.orderregistration.shared.exceptions.ConflictException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -139,7 +140,8 @@ class InterruptedReservationsTest {
             return inventory.reserve(call.getArgument(0), call.getArgument(1), call.getArgument(2));
         }).when(slowInventory).reserve(eq("p2"), anyString(), anyInt());
         StockReservationService slowService =
-                new StockReservationService(slowInventory, reservations, Clock.systemUTC(), Duration.ofMinutes(15));
+                new StockReservationService(slowInventory, reservations, Clock.systemUTC(), Duration.ofMinutes(15),
+                        new SimpleMeterRegistry());
 
         assertThatThrownBy(() -> slowService.reserve("o1", bothItems())).isInstanceOf(ConflictException.class);
 

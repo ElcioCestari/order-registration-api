@@ -3,7 +3,9 @@ package com.brotherselectronics.orderregistration.payment.services;
 import com.brotherselectronics.orderregistration.ordering.OrderPayments;
 import com.brotherselectronics.orderregistration.ordering.PendingOrder;
 import com.brotherselectronics.orderregistration.payment.domain.entities.Payment;
+import com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus;
 import com.brotherselectronics.orderregistration.payment.repositories.PaymentRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Optional;
 
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.EXPIRED;
@@ -51,12 +54,13 @@ public class PaymentReconciliation {
     private final PaymentRepository payments;
     private final OrderFinisher orderFinisher;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
     private final Duration decidedGrace;
     private final Duration unansweredAfter;
     private final Duration unpaidAfter;
 
     PaymentReconciliation(OrderPayments orderPayments, PaymentRepository payments, OrderFinisher orderFinisher,
-                          Clock clock,
+                          Clock clock, MeterRegistry meterRegistry,
                           @Value("${app.payment.reconciliation.decided-grace}") Duration decidedGrace,
                           @Value("${app.payment.reconciliation.unanswered-after}") Duration unansweredAfter,
                           @Value("${app.payment.reconciliation.unpaid-after}") Duration unpaidAfter) {
@@ -64,6 +68,7 @@ public class PaymentReconciliation {
         this.payments = payments;
         this.orderFinisher = orderFinisher;
         this.clock = clock;
+        this.meterRegistry = meterRegistry;
         this.decidedGrace = decidedGrace;
         this.unansweredAfter = unansweredAfter;
         this.unpaidAfter = unpaidAfter;
@@ -93,11 +98,14 @@ public class PaymentReconciliation {
             boolean unanswered = payment.getCreatedAt().isBefore(now.minus(unansweredAfter));
             if (unanswered && payments.decide(orderId, REJECTED, now)) {
                 log.warn("Payment of order {} had no answer since {}: rejected", orderId, payment.getCreatedAt());
+                countPayment(REJECTED);
                 orderFinisher.finish(orderId, REJECTED);
+                countAction("unanswered_payment");
             }
         } else if (payment.getStatus() == EXPIRED || payment.getDecidedAt().isBefore(now.minus(decidedGrace))) {
             // an EXPIRED payment is only written by this routine, so nobody else is finishing its order
             orderFinisher.finish(orderId, payment.getStatus());
+            countAction("unfinished_order");
             log.warn("Order {} finished by the reconciliation: payment {}", orderId, payment.getStatus());
         }
     }
@@ -112,9 +120,19 @@ public class PaymentReconciliation {
                 .decidedAt(now)
                 .build();
         if (payments.insertIfAbsent(expired)) {
+            countPayment(EXPIRED);
             orderFinisher.finish(order.orderId(), EXPIRED);
+            countAction("expired_order");
             log.info("Order {} placed at {} was not paid in time: expired", order.orderId(), order.placedAt());
         }
         // otherwise a payment arrived first: it finishes the order, or the next run reconciles it
+    }
+
+    private void countPayment(PaymentStatus result) {
+        meterRegistry.counter("payments.decided", "result", result.name().toLowerCase(Locale.ROOT)).increment();
+    }
+
+    private void countAction(String type) {
+        meterRegistry.counter("reconciliations", "type", type).increment();
     }
 }
