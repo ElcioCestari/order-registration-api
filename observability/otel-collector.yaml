@@ -15,3 +15,6 @@ service:
     traces:
       receivers: [otlp]
       exporters: [debug, otlp_http]
+    metrics:
+      receivers: [otlp]
+      exporters: [debug, otlp_http]
