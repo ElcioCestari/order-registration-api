@@ -23,6 +23,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundExcep
 import com.brotherselectronics.orderregistration.shared.exceptions.UnprocessableEntityException;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
@@ -45,6 +46,7 @@ import java.util.stream.Collectors;
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderIdempotencyKey.Status.COMPLETED;
 import static com.brotherselectronics.orderregistration.ordering.domain.entities.OrderIdempotencyKey.Status.IN_PROGRESS;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderService {
@@ -143,6 +145,7 @@ public class OrderService {
         Order order = Order.place(orderId, customerId, items, clock.instant());
         Order inserted = orderRepository.insert(order);
         meterRegistry.counter("orders.placed").increment();
+        log.info("Order {} placed with {} lines, total {}", orderId, items.size(), inserted.getTotal());
         return OrderResponseDTO.from(inserted);
     }
 

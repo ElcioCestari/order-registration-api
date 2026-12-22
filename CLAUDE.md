@@ -50,11 +50,11 @@ Plano do frontend: `../order-registration-frontend/FRONTEND_EVOLUTION_PLAN.md`.
 
 - Forma de trabalho: um conceito por passo, refatoração nunca junto com mudança de comportamento, relatório ao fim
   (arquivos, decisões, testes, pendências) e pausa para revisão antes do próximo passo.
-- Estado (atualizar a cada PR), em 2026-12-21: **API: passos 1–16 concluídos** (último: ADR-0002) e **frontend: etapas 0–5
+- Estado (atualizar a cada PR), em 2026-12-22: **API: passos 1–16 concluídos** (último: ADR-0002) e **frontend: etapas 0–5
   concluídas** (Angular 22). Primeira rodada de QA feita e corrigida (limites de `size`, validação de preço e nome, o único
   ADMIN não pode ser excluído nem rebaixado, mensagens de validação sempre em pt-BR, TTL de 10 min no cache).
 - Observabilidade: itens 1 (health, probes, logs JSON) e 2 (métricas em `/actuator/prometheus`, incluindo as de negócio,
-  listadas no README) feitos; próximo: item 3 (traces e OTLP).
+  listadas no README) e 3 (traces: `traceId` nos logs; exportação OTLP ligada por variável de ambiente) feitos; próximo: item 4.
 - QA: o agente `qa` (`~/.claude/agents/qa.md`, fora do repositório) valida o comportamento do sistema rodando; a suíte e o
   histórico ficam em `~/projetos/my/orderregistration/qa/suite.md`. O smoke automatizado roda local: `npm run e2e:smoke` no
   front (sem job de CI ainda, não há ambiente). Ambiente de teste: API na 8081, banco descartável, front na 4300; nunca a
