@@ -1,4 +1,6 @@
 spring:
+  application:
+    name: order-registration-api
   jackson:
     # Jackson 3 changed defaults that are part of the API contract: omitted primitive fields
     # (e.g. haveInStock) would be rejected and enums like HttpStatus written as "400 BAD_REQUEST"
@@ -60,6 +62,13 @@ app:
     password: ${ADMIN_PASSWORD:}
 
 management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:1.0}
+  otlp:
+    metrics:
+      export:
+        enabled: false
   endpoints:
     web:
       exposure:

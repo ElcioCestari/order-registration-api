@@ -129,6 +129,10 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD=change-me ./mvnw spring-boot:run
 | `ADMIN_USERNAME` | (empty)                                         | initial ADMIN, created only if it does not exist yet |
 | `ADMIN_PASSWORD` | (empty)                                         | password of the initial ADMIN                        |
 | `PAYMENT_SIMULATOR_RESULT` | `APPROVE`                             | answer of every simulated payment: `APPROVE` or `REJECT` |
+| `TRACING_SAMPLING` | `1.0`                                         | share of the traces to export, from 0 to 1           |
+| `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | (unset)  | where to send traces over OTLP/HTTP, e.g. `http://localhost:4318/v1/traces`; unset sends nothing |
+
+Logs are JSON on stdout. Those written while serving a request carry its `traceId` and `spanId`.
 
 Payments are simulated: there is no real gateway and no card data. The result comes only from
 `PAYMENT_SIMULATOR_RESULT`, never from the request, and switching it takes a restart.

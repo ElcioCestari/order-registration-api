@@ -14,6 +14,7 @@ import com.brotherselectronics.orderregistration.shared.exceptions.ConflictExcep
 import com.brotherselectronics.orderregistration.shared.exceptions.NotFoundException;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -24,6 +25,7 @@ import static com.brotherselectronics.orderregistration.payment.domain.entities.
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.PROCESSING;
 import static com.brotherselectronics.orderregistration.payment.domain.entities.PaymentStatus.REJECTED;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
@@ -79,6 +81,7 @@ public class PaymentService {
             throw new ConflictException("Payment of order %s was already decided".formatted(orderId));
         }
         meterRegistry.counter("payments.decided", "result", status.name().toLowerCase(Locale.ROOT)).increment();
+        log.info("Payment of order {} decided: {}, amount {}", orderId, status, order.total());
         orderFinisher.finish(orderId, status);
         payment.setStatus(status);
         return PaymentResponseDTO.from(payment);
