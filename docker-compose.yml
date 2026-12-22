@@ -14,6 +14,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Answer of the payment simulator: APPROVE (default) or REJECT
       PAYMENT_SIMULATOR_RESULT: ${PAYMENT_SIMULATOR_RESULT:-APPROVE}
+      # Inside the compose network the collector is not on localhost
+      OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     depends_on:
       mongodb:
         condition: service_healthy
@@ -50,6 +52,22 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - order-registration-network
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    ports:
+      - "4318:4318"
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks:
+      - order-registration-network
+
+  lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "3000:3000"
     networks:
       - order-registration-network
 
