@@ -130,9 +130,20 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD=change-me ./mvnw spring-boot:run
 | `ADMIN_PASSWORD` | (empty)                                         | password of the initial ADMIN                        |
 | `PAYMENT_SIMULATOR_RESULT` | `APPROVE`                             | answer of every simulated payment: `APPROVE` or `REJECT` |
 | `TRACING_SAMPLING` | `1.0`                                         | share of the traces to export, from 0 to 1           |
-| `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | (unset)  | where to send traces over OTLP/HTTP, e.g. `http://localhost:4318/v1/traces`; unset sends nothing |
+| `OTLP_TRACES_ENDPOINT` | `http://localhost:4318/v1/traces`     | where to send traces over OTLP/HTTP                  |
 
 Logs are JSON on stdout. Those written while serving a request carry its `traceId` and `spanId`.
+
+To see the traces locally, start the OpenTelemetry Collector and Grafana (LGTM) along with the databases:
+
+```bash
+docker compose up -d mongodb redis otel-collector lgtm
+```
+
+Then open Grafana at <http://localhost:3000> and go to Explore, data source Tempo. The application sends its traces to
+the collector (`observability/otel-collector.yaml`), which forwards them to Grafana. Only traces take this path: logs
+stay on stdout and metrics on `/actuator/prometheus`. Without the collector the application works the same, and warns
+in the log that the export failed.
 
 Payments are simulated: there is no real gateway and no card data. The result comes only from
 `PAYMENT_SIMULATOR_RESULT`, never from the request, and switching it takes a restart.
