@@ -7,16 +7,27 @@
 # A rejected payment needs the API restarted with PAYMENT_SIMULATOR_RESULT=REJECT; the automated tests cover it.
 # Each request checks its own result; see the "Tests" tab of the run.
 
-### 1. ADMIN sets the stock of the product to 10 units
+### 0. ADMIN reads the stock: orders of earlier runs may still hold units until they expire (15 min)
+GET {{baseUrl}}/admin/inventory/{{productId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+> {%
+    // a product that never had stock set may not be there yet
+    var reserved = response.status === 200 ? response.body.reserved : 0;
+    client.global.set("physical", reserved + 10);
+%}
+
+### 1. ADMIN leaves 10 units available, whatever is already reserved
 PATCH {{baseUrl}}/admin/inventory/{{productId}}
 Authorization: Basic {{adminUser}} {{adminPassword}}
 Content-Type: application/json
 
-{"physical": 10}
+{"physical": {{physical}}}
 
 > {%
-    client.test("stock set to 10", function () {
+    client.test("10 units available", function () {
         client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.available === 10, "available " + response.body.available);
     });
 %}
 
