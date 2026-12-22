@@ -1,11 +1,41 @@
 # order-registration-api
 
-This project is the backend of [order-registration-front](https://github.com/ElcioCestari/order-registration-frontend),
-a software like an e-commerce. Its purpose is to put my studies into practice; it is not meant to be commercial.
+Backend of **Order Registration**, a small shop with orders, stock and simulated payment. The web app is
+[order-registration-frontend](https://github.com/ElcioCestari/order-registration-frontend).
 
-## Documentation
+It is a study project that takes production concerns seriously, built around one question: **how to keep orders, stock and payments
+consistent when something fails halfway**.
 
-Domain specification, requirements and architecture decisions (ADRs) are in [`docs/`](docs/README.md).
+## Highlights
+
+* **Modular monolith** (Spring Modulith) whose module boundaries are verified by a test.
+* **Idempotent ordering:** repeating `POST /orders` with the same `Idempotency-Key` does not create a second order.
+* **No stock left stuck:** exact compensation plus reconciliation routines for expired orders, unanswered payments and
+  interrupted reservations.
+* **Measured decision:** compensation was raced against MongoDB multi-document transactions with 50 concurrent orders
+  ([ADR-0002](docs/adr/0002-compensacao-em-vez-de-transacao.md), in Portuguese). Median time per race:
+
+  | Scenario            | Compensation | Transaction |
+  |---------------------|--------------|-------------|
+  | 1 product per order | 76 ms        | 142 ms      |
+  | 3 products per order| 81 ms        | 683 ms      |
+
+* **Operable:** health probes, structured JSON logs and Prometheus metrics, including business counters.
+* **Tested:** integration tests with Testcontainers and Checkstyle on every pull request.
+
+## Architecture
+
+An arrow means "uses the public API of". `shared` (errors and base types) is left out.
+
+```mermaid
+graph LR
+    payment --> ordering
+    payment --> identity
+    ordering --> inventory
+    ordering --> catalog
+    ordering --> identity
+    inventory --> catalog
+```
 
 ## Technologies
 
