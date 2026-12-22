@@ -54,8 +54,8 @@ Plano do frontend: `../order-registration-frontend/FRONTEND_EVOLUTION_PLAN.md`.
   concluídas** (Angular 22). Primeira rodada de QA feita e corrigida (limites de `size`, validação de preço e nome, o único
   ADMIN não pode ser excluído nem rebaixado, mensagens de validação sempre em pt-BR, TTL de 10 min no cache).
 - Observabilidade: itens 1 (health, probes, logs JSON) e 2 (métricas em `/actuator/prometheus`, incluindo as de negócio,
-  listadas no README), 3 (traces: `traceId` nos logs; exportação OTLP, endereço em `OTLP_TRACES_ENDPOINT`) e a parte de traces
-  do 4 (Collector e Grafana LGTM no `docker-compose`) feitos; próximo: métricas e logs no Collector, um PR cada.
+  listadas no README), 3 (traces: `traceId` nos logs; exportação OTLP, endereço em `OTLP_TRACES_ENDPOINT`) e, do 4 (Collector e Grafana
+  LGTM no `docker-compose`), traces e métricas (envio por OTLP) feitos; próximo: logs no Collector.
 - QA: o agente `qa` (`~/.claude/agents/qa.md`, fora do repositório) valida o comportamento do sistema rodando; a suíte e o
   histórico ficam em `~/projetos/my/orderregistration/qa/suite.md`. O smoke automatizado roda local: `npm run e2e:smoke` no
   front (sem job de CI ainda, não há ambiente). Ambiente de teste: API na 8081, banco descartável, front na 4300; nunca a

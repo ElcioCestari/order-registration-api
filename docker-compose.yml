@@ -16,6 +16,7 @@ services:
       PAYMENT_SIMULATOR_RESULT: ${PAYMENT_SIMULATOR_RESULT:-APPROVE}
       # Inside the compose network the collector is not on localhost
       OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+      OTLP_METRICS_ENDPOINT: http://otel-collector:4318/v1/metrics
     depends_on:
       mongodb:
         condition: service_healthy
