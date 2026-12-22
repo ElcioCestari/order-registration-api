@@ -184,3 +184,9 @@ IDE, using the JetBrains HTTP Client CLI in Docker:
 ```
 
 If you wanna talk about something send me an email **elciotaira@gmail.com** with the subject **ORDER-REGISTRATION-API**
+
+## License
+
+Copyright (C) 2021-2026 Elcio Cestari Taira
+
+This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
