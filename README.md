@@ -6,6 +6,8 @@ Backend of **Order Registration**, a small shop with orders, stock and simulated
 It is a study project that takes production concerns seriously, built around one question: **how to keep orders, stock and payments
 consistent when something fails halfway**.
 
+![Catalog of the web app](https://raw.githubusercontent.com/ElcioCestari/order-registration-frontend/main/docs/screenshots/catalogo.png)
+
 ## Highlights
 
 * **Modular monolith** (Spring Modulith) whose module boundaries are verified by a test.
