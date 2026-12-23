@@ -17,6 +17,7 @@ services:
       # Inside the compose network the collector is not on localhost
       OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
       OTLP_METRICS_ENDPOINT: http://otel-collector:4318/v1/metrics
+      OTLP_LOGS_ENDPOINT: http://otel-collector:4318/v1/logs
     depends_on:
       mongodb:
         condition: service_healthy
